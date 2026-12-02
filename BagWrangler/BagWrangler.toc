@@ -2,7 +2,7 @@
 ## Title: Bag Wrangler
 ## Notes: Drag the combined bag anywhere, stick the reagent bag and keyring where you like (or set them free), and hide the bag slots on the bag bar (backpack stays).
 ## Author: CoffeeAndLoot
-## Version: 2026.12.01.4
+## Version: 2026.12.01.5
 ## X-Curse-Project-ID: 1845981
 ## SavedVariables: BagWranglerDB
 
