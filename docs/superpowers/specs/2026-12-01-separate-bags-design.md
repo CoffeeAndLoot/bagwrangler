@@ -1,0 +1,72 @@
+# Separate bags design (2026-12-01)
+
+Bag Wrangler so far wrangles the combined bag. The owner's ask: detect whether the player uses combined
+bags; if so, keep today's options; if not, let the separate bag windows move **as one group or each on
+its own**, stuck together in a few **patterns**. Approved choices from the conversation are marked
+(owner); the rest are Claude's calls, open to change.
+
+## Goals
+
+- **Detect the mode** with `ContainerFrameSettingsManager:IsUsingCombinedBags()` and follow
+  `USE_COMBINED_BAGS_CHANGED` live (the backpack portrait menu flips the `combinedBags` CVar;
+  `Mainline\ContainerFrame.lua:726`, `:2443`, `:2460`). Combined mode is unchanged.
+- **Separate mode, two layouts** (owner):
+  - **Independent**: every bag window (backpack, bags 1-4, reagent, keyring) drags on its own and keeps
+    its own saved spot, keyed by bag ID.
+  - **Grouped**: dragging any bag in the group moves the whole group; the group's spot is saved.
+- **Patterns** for Grouped (Claude's sketch, not objected to):
+  - **Stack**: Blizzard's own (up from the corner, a new column to the left when the screen runs out),
+    only moved as a whole. The default, so a player who never touches it sees the stock layout.
+  - **Column**: one column; grows **up** or **down**, right edges lined up.
+  - **Row**: one row; grows **left** or **right**, bottoms lined up.
+  - **Grid**: rows **2-5** wide (default 3); a row fills left or right, new rows go up or down; within a
+    row bottoms line up, and a row sits on the tallest bag below it.
+  - Order is by bag ID: backpack, then bags 1-4. The backpack's corner is the group's anchor.
+  - The group **closes ranks** over closed bags (no gaps), as Blizzard's stack does: open only bag 3 and
+    it sits at the group's spot. (Claude's call.)
+- **Keyring** (owner): always its own drag and saved spot in separate mode, never part of the group.
+  (In combined mode it can still stick to the reagent bag, as today.)
+- **Reagent bag** (owner): **Sticky** or **Free**.
+  - **Free**: its own drag and saved spot.
+  - **Sticky** (owner, option B): on a chosen side of the **whole group** (left, right, above, below),
+    with the same gap and edge alignment as on the combined bag; it moves with the group, and dragging it
+    drags the group. Only offered in Grouped; in Independent it is simply another independent bag.
+- **Settings page**: draws the picker for the mode in use, with one line saying which mode that is and
+  that the backpack's portrait menu changes it. The separate picker: Independent | Grouped, the four
+  patterns as small clickable drawings, the grow direction(s), the grid width, and the reagent bag as
+  faded spots on the four sides of the drawn group plus a Free button. The two Hide boxes stay below.
+- `/bagw reset` clears every saved spot in both modes.
+
+## Non-goals
+
+Bank bags; per-character layouts; the keyring in a pattern; a reagent bag inside the pattern (option A,
+declined); saving a layout per mode beyond what is listed.
+
+## How
+
+- Same hook as today: a post-hook on `UpdateContainerFrameAnchors` (it runs for separate bags too, with
+  `ContainerFrameSettingsManager:GetBagsShown()` listing the open frames). Frames are reused for any bag
+  ID, so a frame is known by `GetBagID()` at each pass. Pin every open bag first (as now), then place.
+- **Grouped, non-Stack**: the addon places the bags itself, each anchored to the one before it in the
+  pattern, the first at the saved group spot (or, never moved, Blizzard's corner). **Stack**: Blizzard's
+  anchors are kept and only the first bag is moved, so the rest follow.
+- **Group box**: a hidden frame whose four edges are anchored to the outermost bag on each side
+  (`SetPoint("LEFT", leftmost, "LEFT")` and so on), recomputed each pass. The sticky reagent bag anchors
+  to it, so it follows the group live while dragging.
+- **Drag**: in Grouped, any group bag (and a sticky reagent bag) drags the anchor bag; on drop the group
+  spot is saved and the layout re-run. Independent and Free bags drag themselves.
+- **Saved data** (`BagWranglerDB`): `separate = { layout, pattern, hGrow, vGrow, gridWidth,
+  reagentSide }`, `group` (spot), `bags[bagID]` (Independent spots). `reagent` and `keyring` spots are
+  shared with combined mode (Claude's call: one Free spot each).
+- Defaults: `layout = "grouped"`, `pattern = "stack"`, `hGrow = "left"`, `vGrow = "up"`,
+  `gridWidth = 3`, `reagentSide = "left"` (Blizzard's stock spot is beside the stack).
+- Untested facts to check in game first: that `UpdateContainerFrameAnchors` runs on every open, close and
+  resize in separate mode, and that `USE_COMBINED_BAGS_CHANGED` reaches an addon frame.
+
+## Approaches considered
+
+1. **Hook Blizzard's layout pass** (chosen): the same machinery as combined mode; Stack keeps Blizzard's
+   own placement.
+2. Replace `UpdateContainerFrameAnchors` outright: full control, but taints Blizzard's bag code and
+   breaks when Blizzard changes it.
+3. Reagent bag at the end of the pattern (option A): simpler, but the owner wants it on a chosen side.
