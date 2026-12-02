@@ -122,7 +122,15 @@ closes bags 1-5 and the keyring), but the backpack button and keybind (`CloseBac
 combined bag alone. **Closing the bag closes the reagent bag and keyring** (`db.closeTogether`, off by
 default) hooks the main bag's `OnHide`, so every way of closing it counts: the combined bag, or with
 separate bags the backpack. It then calls `CloseBag(Enum.BagIndex.ReagentBag)` and
-`CloseBag(Enum.BagIndex.Keyring)`, stuck or free. Opening the bag opens nothing else. Untested in game.
+`CloseBag(Enum.BagIndex.Keyring)`, stuck or free. Opening the bag opens nothing else. Seen working in
+game with the bag bar button (v2026.12.01.4).
+
+Bug, seen 2026-12-01: with it ticked, B (`OPENALLBAGS`, `ToggleAllBags`) never closed the bags.
+`ToggleAllBags` hides the backpack, then counts the keyring and the reagent bag as open while closing
+them, and reopens every bag if fewer were open than exist. The hook closed those two the instant the
+combined bag hid, so they went uncounted and B reopened everything. Fixed: the hook waits one frame
+(`C_Timer.After(0)`) and closes the two only if the main bag is still closed, which also leaves alone
+a toggle that closes and then reopens everything.
 
 ## Amendment 2026-12-01: bag order (copied from Goblin Things)
 

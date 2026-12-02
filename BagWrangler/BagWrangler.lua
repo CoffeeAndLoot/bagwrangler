@@ -276,6 +276,15 @@ end
 -- "Closing the bag closes the reagent bag and keyring": when the main bag hides, however it was
 -- closed, the other two go with it. The main bag is the combined bag, or with separate bags the
 -- backpack. Its X already does this (CloseAllBags); the backpack button and keybind do not.
+-- One frame later, and only if the main bag is still closed: ToggleAllBags (the B key) hides the
+-- main bag, then counts the reagent bag and keyring as open while closing them, and reopens every
+-- bag if too few were open. Closing them at once lost that count, so B could never close the bags
+-- (seen 2026-12-01). Waiting also leaves alone a toggle that closes and then reopens everything.
+local function mainBagOpen()
+    if usingCombined() then return ContainerFrameCombinedBags:IsShown() end
+    return IsBagOpen(Enum.BagIndex.Backpack)
+end
+
 local function closeTheRest(frame)
     if not db.closeTogether then return end
     local main
@@ -285,10 +294,12 @@ local function closeTheRest(frame)
         main = frame ~= ContainerFrameCombinedBags and frame.GetBagID
             and frame:GetBagID() == Enum.BagIndex.Backpack
     end
-    if main then
+    if not main then return end
+    C_Timer.After(0, function()
+        if mainBagOpen() then return end
         CloseBag(Enum.BagIndex.ReagentBag)
         CloseBag(Enum.BagIndex.Keyring)
-    end
+    end)
 end
 
 local function hookDrag(frame)
