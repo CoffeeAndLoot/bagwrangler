@@ -82,6 +82,20 @@ declined); saving a layout per mode beyond what is listed.
   separate picker in `Settings.lua` (pattern as buttons with a live drawing of the five bags, not as
   separate thumbnails, to keep the page short).
 
+## Amendment 2026-12-01: line up item rows
+
+Seen in game (the owner's screenshot: separate bags in a Row growing left, the reagent bag stuck left):
+every bag's bottom edge lined up, but the backpack's money bar raises its item rows above the others'.
+The owner asked for an option to offset for it. **Line up item rows** (`db.alignRows`, default on, a
+checkbox above the Hide boxes): wherever bags sit side by side with bottoms lined up, the second is
+lifted by the difference in how far each one's bottom row of items sits above its bottom edge
+(`itemPad`: the lowest shown button in `frame.Items`, `ContainerFrame.lua:1048`; Blizzard fills slots
+from the bottom row up). That covers separate Row and Grid (a grid growing up; rows growing down line
+up top edges and are left alone), a reagent bag stuck left or right (lined up with the group's lowest
+bag, or the combined bag, which has the same money bar) and a keyring stuck left or right of the
+reagent bag. Column and Stack line up right edges, so nothing changes there. The backpack keeps its
+spot; the bags beside it rise.
+
 ## Approaches considered
 
 1. **Hook Blizzard's layout pass** (chosen): the same machinery as combined mode; Stack keeps Blizzard's

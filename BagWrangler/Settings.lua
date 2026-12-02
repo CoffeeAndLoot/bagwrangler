@@ -379,20 +379,25 @@ function ns.BuildSettings(db, on)
     local separateRows, refreshSeparate = separateView(page, db, on, function() refresh() end)
 
     local checks = {}
-    local function hideCheck(key, label, tip)
+    local function check(key, label, tip, apply)
         local c = CreateFrame("CheckButton", nil, page, "UICheckButtonTemplate")
         c.Text:SetFontObject("GameFontHighlight")
         c.Text:SetText(label)
         c:SetScript("OnClick", function(self)
             db[key] = self:GetChecked() and true or false
-            on.bar()
+            apply()
         end)
-        tooltip(c, tip .. " It shows again while you hold an item, so you can still drop a new bag in.")
+        tooltip(c, tip)
         checks[#checks + 1] = c
         c.key = key
     end
-    hideCheck("hideBagSlots", "Hide bag slots", "Hide the four bag slots on the bag bar; the backpack stays.")
-    hideCheck("hideReagentSlot", "Hide reagent bag slot", "Hide the reagent bag slot on the bag bar.")
+    local slotTip = " It shows again while you hold an item, so you can still drop a new bag in."
+    check("alignRows", "Line up item rows",
+        "The backpack's and combined bag's money bar makes them taller at the bottom. Bags beside them sit "
+        .. "a little higher so every row of items lines up across them.", on.layout)
+    check("hideBagSlots", "Hide bag slots",
+        "Hide the four bag slots on the bag bar; the backpack stays." .. slotTip, on.bar)
+    check("hideReagentSlot", "Hide reagent bag slot", "Hide the reagent bag slot on the bag bar." .. slotTip, on.bar)
 
     -- Stacks the shown rows top to bottom under the title.
     local function flow(rows)
@@ -426,7 +431,7 @@ function ns.BuildSettings(db, on)
     page.OnRefresh = refresh
     page.OnDefault = function()
         db.reagentSide, db.keyringSide = "free", "free"
-        db.hideBagSlots, db.hideReagentSlot = true, true
+        db.hideBagSlots, db.hideReagentSlot, db.alignRows = true, true, true
         local sep = db.separate
         sep.layout, sep.pattern, sep.hGrow, sep.vGrow, sep.gridWidth, sep.reagentSide =
             "grouped", "stack", "left", "up", 3, "left"

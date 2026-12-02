@@ -84,8 +84,37 @@ local function remember(frame, key)
     db[key] = spotOf(frame) or db[key]
 end
 
+-- How far a bag's bottom row of items sits above its bottom edge. Blizzard fills slots from the bottom
+-- row up; the backpack's (and combined bag's) money bar raises its rows above the other bags'.
+local function itemPad(frame)
+    local bottom = frame:GetBottom()
+    if not (bottom and frame.Items) then return 0 end
+    local low
+    for _, button in ipairs(frame.Items) do
+        local b = button:IsShown() and button:GetBottom()
+        if b and (not low or b < low) then low = b end
+    end
+    return low and (low - bottom) or 0
+end
+
+-- The lift that lines `frame`'s item rows up with `base`'s when their bottoms sit side by side
+-- (the "Line up item rows" box). Same scale for every bag window.
+local function rowLift(base, frame)
+    if not db.alignRows then return 0 end
+    return itemPad(base) - itemPad(frame)
+end
+
+-- Sticks `frame` on `side` of `base`; beside it (left, right), its item rows line up with `rowBase`'s.
+local function stickTo(frame, base, side, rowBase)
+    local s = SIDES[side]
+    local y = s[4]
+    if side == "left" or side == "right" then y = y + rowLift(rowBase or base, frame) end
+    frame:ClearAllPoints()
+    frame:SetPoint(s[1], base, s[2], s[3], y)
+end
+
 -- Shared with Separate.lua.
-ns.GAP, ns.SIDES, ns.place, ns.spotOf = GAP, SIDES, place, spotOf
+ns.GAP, ns.SIDES, ns.place, ns.spotOf, ns.rowLift, ns.stickTo = GAP, SIDES, place, spotOf, rowLift, stickTo
 
 local function usingCombined()
     return ContainerFrameSettingsManager:IsUsingCombinedBags()
@@ -123,8 +152,7 @@ local function afterAnchors()
             frame:SetClampedToScreen(true) -- a stuck side, or a spot saved elsewhere, can run off screen
             local side, base = sideOf(key), bags[STICKS_TO[key]]
             if side and base then
-                frame:ClearAllPoints()
-                frame:SetPoint(side[1], base, side[2], side[3], side[4])
+                stickTo(frame, base, db[key .. "Side"])
                 -- Remember where that put it, so opened alone it comes back here.
                 remember(frame, key)
             elseif db[key] then
@@ -277,6 +305,7 @@ events:SetScript("OnEvent", function(_, event, ...)
         db = BagWranglerDB
         if db.hideBagSlots == nil then db.hideBagSlots = true end
         if db.hideReagentSlot == nil then db.hideReagentSlot = true end
+        if db.alignRows == nil then db.alignRows = true end
         db.reagentSide = db.reagentSide or "free"
         db.keyringSide = db.keyringSide or "free"
         db.separate = db.separate or {}

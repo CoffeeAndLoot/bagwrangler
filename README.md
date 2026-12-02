@@ -17,6 +17,9 @@ Options > AddOns > Bag Wrangler shows the choices for the one you use.
 - **Independent**: every bag drags on its own and keeps its own spot.
 - **Reagent bag**: stuck to any side of the whole group, or Free.
 - **Keyring**: always drags on its own.
+- **Line up item rows** (on by default): the backpack's money bar makes it taller at the bottom, so bags
+  beside it sit a little higher and every row of items lines up. It works for a reagent bag beside the
+  combined bag too.
 
 **Bag bar**
 

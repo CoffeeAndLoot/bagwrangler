@@ -49,14 +49,16 @@ local function nextInColumn(frame, prev, down)
     end
 end
 
--- Along a row; `top` lines up top edges (a grid growing down), else bottoms.
+-- Along a row; `top` lines up top edges (a grid growing down), else bottoms, lifted so the item rows
+-- line up when "Line up item rows" is on.
 local function nextInRow(frame, prev, right, top)
     local v = top and "TOP" or "BOTTOM"
+    local y = top and 0 or ns.rowLift(prev, frame)
     frame:ClearAllPoints()
     if right then
-        frame:SetPoint(v .. "LEFT", prev, v .. "RIGHT", ns.GAP, 0)
+        frame:SetPoint(v .. "LEFT", prev, v .. "RIGHT", ns.GAP, y)
     else
-        frame:SetPoint(v .. "RIGHT", prev, v .. "LEFT", -ns.GAP, 0)
+        frame:SetPoint(v .. "RIGHT", prev, v .. "LEFT", -ns.GAP, y)
     end
 end
 
@@ -88,7 +90,9 @@ function LAY.grid(held, sep)
             rowStart, rowMax = frame, frame:GetHeight()
         else
             nextInRow(frame, held[i - 1], right, down)
-            rowMax = math.max(rowMax, frame:GetHeight())
+            -- A lifted bag's top is higher by its lift over the row's first bag.
+            local lift = down and 0 or ns.rowLift(rowStart, frame)
+            rowMax = math.max(rowMax, lift + frame:GetHeight())
         end
     end
 end
@@ -117,20 +121,23 @@ end
 -- and the box (and the reagent bag) follow it live while dragging.
 local box = CreateFrame("Frame", nil, UIParent)
 
+-- Returns the lowest bag (whose item rows a reagent bag beside the box lines up with), or nil.
 local function fitBox(held)
     local first = held[1]
     local sb, sx = first:GetEffectiveScale(), box:GetEffectiveScale()
     local l, r, t, b = math.huge, -math.huge, -math.huge, math.huge
+    local lowest
     for _, f in ipairs(held) do
         local fl, fr, ft, fb = f:GetLeft(), f:GetRight(), f:GetTop(), f:GetBottom()
-        if not (fl and fr and ft and fb) then return false end
+        if not (fl and fr and ft and fb) then return nil end
+        if fb < b then lowest = f end
         l, r, t, b = math.min(l, fl), math.max(r, fr), math.max(t, ft), math.min(b, fb)
     end
     box:ClearAllPoints()
     box:SetPoint("TOPLEFT", first, "TOPLEFT", (l - first:GetLeft()) * sb / sx, (t - first:GetTop()) * sb / sx)
     box:SetPoint("BOTTOMRIGHT", first, "BOTTOMRIGHT", (r - first:GetRight()) * sb / sx,
         (b - first:GetBottom()) * sb / sx)
-    return true
+    return lowest
 end
 
 -- The layout pass for separate bags. `corner` is Blizzard's first-bag anchor, read before pinning.
@@ -155,10 +162,9 @@ function ns.SeparateLayout(db, shown, corner)
         end
         LAY[sep.pattern](held, sep)
 
-        local side = ns.SIDES[sep.reagentSide]
-        if reagent and side and fitBox(held) then
-            reagent:ClearAllPoints()
-            reagent:SetPoint(side[1], box, side[2], side[3], side[4])
+        local lowest = reagent and ns.SIDES[sep.reagentSide] and fitBox(held)
+        if lowest then
+            ns.stickTo(reagent, box, sep.reagentSide, lowest)
             db.reagent = ns.spotOf(reagent) or db.reagent -- opened alone, it comes back here
             reagentPlaced = true
         end

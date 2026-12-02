@@ -77,6 +77,11 @@ Build 2026-12-01: `Separate.lua` is a new file, so a **full client restart** fir
 - [ ] Back to combined bags: the combined bag, reagent bag and keyring sit where they were before.
 - [ ] `/bagw reset`: every bag back in the stock stack, in both modes.
 - [ ] The page in separate mode is not cut off at the bottom (Grid shows the most rows).
+- [ ] Line up item rows on (default), Row growing left with the reagent bag stuck left: every bag's
+      bottom row of items is level with the backpack's, the reagent bag's too; the backpack stays put
+      and the others sit a little higher. Untick it: bottom edges line up again, at once.
+- [ ] Same box with Grid growing up, and with Row growing right: rows line up across each row.
+- [ ] Combined bags, reagent bag stuck left (and right): its item rows line up with the combined bag's.
 
 ## Bag bar
 
