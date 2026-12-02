@@ -4,6 +4,6 @@ self = false
 globals = { "BagWranglerDB", "SLASH_BAGWRANGLER1", "SlashCmdList" }
 read_globals = {
     "print", "strtrim", "hooksecurefunc", "CreateFrame", "InCombatLockdown", "UIParent", "Enum", "Settings",
-    "ContainerFrameCombinedBags", "ContainerFrameContainer", "ContainerFrameSettingsManager",
+    "GameTooltip", "ContainerFrameCombinedBags", "ContainerFrameContainer", "ContainerFrameSettingsManager",
     "ContainerFrame_IsReagentBag", "UpdateContainerFrameAnchors", "BagsBar", "MainMenuBarBagManager",
 }

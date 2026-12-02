@@ -49,6 +49,23 @@ Also learned in game: the title bar is covered by an invisible `ContainerFramePo
 button that sends mouse-down to the bag settings menu, so the drag handle is that button; a drag
 closes the menu its mouse-down opened.
 
+## Amendment 2026-12-01: the picker page and a sticky keyring
+
+The owner asked for the keyring to stick to the reagent bag, and for a small drawing in place of the
+dropdown (a clickable mockup was approved first). Now:
+
+- **Stick chain** `combined <- reagent <- keyring` (`STICKS_TO`), sides in `db.reagentSide` and
+  `db.keyringSide` (`free` or a side; the keyring defaults to `free`). Each pass of
+  `UpdateContainerFrameAnchors` pins every open bag where Blizzard put it, then places them in chain
+  order: stuck to an open base (and its spot remembered), else its saved spot, else the corner the moved
+  combined bag left (first come, first served). Dragging a stuck bag drags the root of its chain.
+- **The page** (`Settings.lua`) is a canvas category: plain frames and colour textures in the bag
+  windows' brown, gold and white. A fixed sketch, not to scale: click a faded spot around the combined
+  bag to stick the reagent bag, around the reagent bag to stick the keyring, or a Free button. The
+  keyring has no spot on the side facing the combined bag. The two Hide boxes sit under the drawing as
+  plain `UICheckButtonTemplate` checkboxes (the Settings API controls need a vertical-list page).
+  `OnRefresh` redraws from `db`; `OnDefault` frees both and ticks both Hide boxes.
+
 ## Amendment 2026-12-01: the keyring window
 
 Seen in game: the keyring window seemed gone. Read from source, not yet confirmed in game: Blizzard

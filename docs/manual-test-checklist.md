@@ -4,8 +4,10 @@ In-game checks only the owner can run. Tick what you saw; `[-]` is skipped by ch
 
 ## Install
 
-- [ ] After a **full client restart** (a new addon is not picked up by `/reload`), Bag Wrangler is listed
-      and enabled in the AddOns list; no Lua error on login.
+- [x] After a **full client restart** (a new addon is not picked up by `/reload`), Bag Wrangler is listed
+      and enabled in the AddOns list; no Lua error on login. (2026-12-01)
+- [ ] After the picker build (2026-12-01, `Settings.lua` is a new file): **full client restart**, no Lua
+      error on login.
 
 ## Combined bag
 
@@ -16,42 +18,53 @@ In-game checks only the owner can run. Tick what you saw; `[-]` is skipped by ch
 - [ ] Open the bank: the bags may shrink, but the combined bag stays in its spot, not off-screen.
 - [ ] Dragging an item in the bag still moves the item, not the window.
 
+## Settings page (the picker)
+
+- [ ] `/bagw` opens Options > AddOns > Bag Wrangler: a drawing with the combined backpack, the reagent
+      bag and the keyring, faded spots around them, two Free rows and two checkboxes; nothing cut off.
+- [ ] Your earlier reagent choice (Stuck left, etc.) shows in the drawing; the keyring starts Free.
+- [ ] Click each faded reagent spot with all bags open: the drawing and the real reagent bag both jump to
+      that side at once, 11 px apart, edges lined up.
+- [ ] With the reagent bag stuck, the keyring has no faded spot on the side facing the combined bag; if
+      the keyring was on that side, picking the new reagent side sets the keyring Free.
+- [ ] Click each faded keyring spot: the real keyring window sticks to that side of the reagent bag.
+- [ ] Free buttons: the one in use stays lit; clicking it frees that bag in the drawing and in game.
+- [ ] Hovering a faded spot lights it; the checkboxes show a tooltip.
+
 ## Reagent bag
 
-- [ ] Combined bag moved, reagent bag opened (its keybind): it sits in the bottom-right corner, not
+- [ ] Free, combined bag moved, reagent bag opened (its keybind): it sits in the bottom-right corner, not
       glued to the combined bag.
-- [ ] Drag the reagent bag: it stays at its own spot after close, reopen and `/reload`.
-- [ ] `/bagw reset`: both go back to the stock stack (reagent left of the combined bag).
-- [ ] Settings > Reagent bag: pick each of Stuck left, right, above and below with both bags open: the
-      reagent bag jumps to that side at once (no `/reload`), 11 px apart, edges lined up.
+- [ ] Free: drag the reagent bag: it stays at its own spot after close, reopen and `/reload`.
 - [ ] Stuck: drag the combined bag, then the reagent bag's title bar: both move together either way,
       and both reopen in place after a `/reload`.
 - [ ] Stuck below (or above) with the combined bag near the screen's edge: the reagent bag stays on
       screen (it may overlap the combined bag there).
 - [ ] Stuck: open all bags, close them, then open only the reagent bag (its bag bar slot or keybind):
-      it opens where it sat beside the combined bag, not in the corner. Same after moving the
-      combined bag and after a `/reload`.
-- [ ] Back to Free: the reagent bag returns to its own dragged spot (or the corner if it never had one).
+      it opens where it sat beside the combined bag, not in the corner.
+- [ ] Back to Free: the reagent bag stays where it last sat.
+- [ ] `/bagw reset`: every bag goes back to the stock stack.
 
 ## Keyring
 
-- [ ] Combined bag moved, reagent bag Stuck left, click the keyring button: the keyring window shows in
-      the bottom-right corner, not hidden behind the reagent bag.
-- [ ] Drag the keyring window by its title bar: only it moves; the combined and reagent bags stay put.
-- [ ] Drag the combined bag (or a stuck reagent bag): the keyring window does not move.
+- [ ] Free: click the keyring button: the keyring window shows, not hidden behind the reagent bag.
+- [x] Free: drag the keyring window by its title bar: only it moves; the combined and reagent bags stay
+      put. (2026-12-01)
+- [ ] Free: drag the combined bag (or a stuck reagent bag): the keyring window does not move.
+- [ ] Stuck to the reagent bag: drag the keyring, the reagent bag or the combined bag: the whole stuck
+      group moves together (a Free reagent bag and its stuck keyring move as a pair).
+- [ ] Stuck: close everything, open only the keyring: it opens where it last sat beside the reagent bag.
 - [ ] Close and reopen the keyring (alone, and with all bags open): it opens at its own spot, also
       after `/reload`.
-- [ ] `/bagw reset` puts it back with the others.
 
 ## Bag bar
 
-- [ ] Hide bag slots on (default): only the backpack (and keyring, if Forever shows one) is on the bar,
-      with no empty frame where the bags were.
+- [x] Hide bag slots on (default): only the backpack (and keyring) is on the bar, with no empty frame
+      where the bags were. (2026-12-01)
 - [ ] Untick Hide reagent bag slot: the reagent slot shows right next to the backpack, the four bags
       stay hidden, no gap. Tick it again: gone.
 - [ ] Pick up any item: the bag slots reappear; drop or place it: they hide again.
 - [ ] Equip a new bag by dragging it onto a slot while they show.
-- [ ] `/bagw` opens Options > AddOns > Bag Wrangler; unticking the box shows the stock bar at once,
-      ticking it hides the slots again, no `/reload`.
+- [ ] Unticking a Hide box shows those slots at once, ticking hides them again, no `/reload`.
 - [ ] Bag keybinds (backpack, reagent bag, open all bags) still work with the slots hidden.
 - [ ] In combat, pick up an item: no "action blocked" error (the slots may wait until combat ends).

@@ -1,8 +1,9 @@
 ## Interface: 16001
 ## Title: Bag Wrangler
-## Notes: Drag the combined bag anywhere, keep the reagent bag on its own, and hide the bag slots on the bag bar (backpack stays).
+## Notes: Drag the combined bag anywhere, stick the reagent bag and keyring where you like (or set them free), and hide the bag slots on the bag bar (backpack stays).
 ## Author: CoffeeAndLoot
 ## Version: 2026.12.01
 ## SavedVariables: BagWranglerDB
 
 BagWrangler.lua
+Settings.lua

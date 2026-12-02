@@ -1,11 +1,12 @@
--- Bag Wrangler: move the combined bag, keep the reagent bag apart, hide the bag bar's bag slots.
+-- Bag Wrangler: move the combined bag, stick or free the reagent bag and keyring, hide bag bar slots.
 -- Source of truth: D:\wow-api\<forever build>\Interface\AddOns (Blizzard_UIPanels_Game\Mainline\ContainerFrame.lua,
 -- Blizzard_MainMenuBarBagButtons\Shared\BagsBar.lua). Positions are saved in screen pixels so the
 -- container scale Blizzard picks (smaller while the bank is open) does not shift them.
+-- The settings page lives in Settings.lua; this file owns every bag and bar change.
 
-local ADDON = ...
+local ADDON, ns = ...
 
--- Bag bar buttons each setting hides; the backpack and the keyring (no keybind in Forever) always stay.
+-- Bag bar buttons each setting hides; the backpack and the keyring button always stay.
 local SLOT_GROUPS = {
     hideBagSlots = { "CharacterBag0Slot", "CharacterBag1Slot", "CharacterBag2Slot", "CharacterBag3Slot" },
     hideReagentSlot = { "CharacterReagentBag0Slot" },
@@ -18,6 +19,21 @@ local HOLDING_TYPES = {
     [Enum.UICursorType.GuildBank] = true,
 }
 
+-- The stick chain: the reagent bag can stick to the combined bag, the keyring to the reagent bag.
+-- Placed in this order, so a bag is always placed after the one it sticks to.
+local ORDER = { "combined", "reagent", "keyring" }
+local STICKS_TO = { reagent = "combined", keyring = "reagent" }
+
+-- Where a stuck bag sits against the bag it sticks to: its point, that bag's point, x, y.
+-- 11 is Blizzard's own gap between bag columns; "left" is the stock reagent spot, bottoms lined up.
+local GAP = 11
+local SIDES = {
+    left  = { "BOTTOMRIGHT", "BOTTOMLEFT", -GAP, 0 },
+    right = { "BOTTOMLEFT", "BOTTOMRIGHT", GAP, 0 },
+    above = { "BOTTOMRIGHT", "TOPRIGHT", 0, GAP },
+    below = { "TOPRIGHT", "BOTTOMRIGHT", 0, -GAP },
+}
+
 local db
 local holding = false
 local pendingAfterCombat = false
@@ -28,32 +44,27 @@ end
 
 -- Bag windows ----------------------------------------------------------------
 
-local function isReagent(frame)
-    return frame.GetBagID and ContainerFrame_IsReagentBag(frame:GetBagID())
-end
-
-local function isKeyring(frame)
-    return frame.GetBagID and frame:GetBagID() == Enum.BagIndex.Keyring
-end
-
 local function keyFor(frame)
     if frame == ContainerFrameCombinedBags then return "combined" end
-    if isReagent(frame) then return "reagent" end
-    if isKeyring(frame) then return "keyring" end
+    local id = frame.GetBagID and frame:GetBagID()
+    if not id then return end
+    if ContainerFrame_IsReagentBag(id) then return "reagent" end
+    if id == Enum.BagIndex.Keyring then return "keyring" end
 end
 
--- Where a stuck reagent bag sits against the combined bag: its point, the combined bag's point, x, y.
--- 11 is Blizzard's own gap between bag columns; "left" is the stock spot, bottoms lined up.
-local GAP = 11
-local SIDES = {
-    left  = { "BOTTOMRIGHT", "BOTTOMLEFT", -GAP, 0 },
-    right = { "BOTTOMLEFT", "BOTTOMRIGHT", GAP, 0 },
-    above = { "BOTTOMRIGHT", "TOPRIGHT", 0, GAP },
-    below = { "TOPRIGHT", "BOTTOMRIGHT", 0, -GAP },
-}
+-- The side a bag is stuck on, or nil when it is free (the combined bag never sticks).
+local function sideOf(key)
+    return SIDES[db[key .. "Side"]]
+end
 
-local function stuckSide()
-    return SIDES[db.reagentSide]
+local function shownBags()
+    local shown = ContainerFrameSettingsManager:GetBagsShown()
+    local bags = {}
+    for _, frame in ipairs(shown) do
+        local key = keyFor(frame)
+        if key then bags[key] = frame end
+    end
+    return bags, shown
 end
 
 local function place(frame, pos)
@@ -72,84 +83,58 @@ local function remember(frame, key)
     db[key] = spotOf(frame) or db[key]
 end
 
--- The keyring keeps its own spot and is never part of the combined and reagent pair. Blizzard puts
--- it in a new column left of the combined bag, where a stuck-left reagent bag would cover it.
--- Never dragged, it takes the corner the moved combined bag left (`corner`).
-local function placeKeyring(keyring, corner, shown)
-    if blocked(keyring) then return end
-    -- A bag Blizzard stacked on top of the keyring stays put when the keyring moves.
-    for _, frame in ipairs(shown) do
-        if frame ~= keyring and select(2, frame:GetPoint(1)) == keyring then
-            local pos = spotOf(frame)
-            if pos and not blocked(frame) then place(frame, pos) end
-        end
-    end
-    if db.keyring then
-        place(keyring, db.keyring)
-    elseif corner then
-        keyring:ClearAllPoints()
-        keyring:SetPoint(unpack(corner))
-    else
-        -- Pin it where Blizzard put it, so it does not ride along with a bag it was stacked on.
-        local pos = spotOf(keyring)
-        if pos then place(keyring, pos) end
-    end
-end
-
--- Runs after Blizzard stacks the open bags from the bottom-right corner.
+-- Runs after Blizzard stacks the open bags from the bottom-right corner, each anchored to the last.
 local function afterAnchors()
-    local combined = ContainerFrameCombinedBags
-    local shown = ContainerFrameSettingsManager:GetBagsShown()
-    local reagent, keyring
+    local bags, shown = shownBags()
     for _, frame in ipairs(shown) do
-        if isReagent(frame) then reagent = frame end
-        if isKeyring(frame) then keyring = frame end
+        if blocked(frame) then return end
     end
 
     -- Blizzard's corner, read before the combined bag leaves it.
-    local corner = db.combined and combined:IsShown() and { combined:GetPoint(1) } or nil
+    local corner = db.combined and bags.combined and { bags.combined:GetPoint(1) } or nil
 
-    -- Clamped: a stuck side, or a spot saved at another resolution, can run off the screen's edge.
-    if reagent then reagent:SetClampedToScreen(true) end
-    if keyring then
-        keyring:SetClampedToScreen(true)
-        placeKeyring(keyring, corner, shown)
-    end
+    -- Pin every open bag where Blizzard put it, so moving one never carries another along.
+    local spots = {}
+    for _, frame in ipairs(shown) do spots[frame] = spotOf(frame) end
+    for frame, pos in pairs(spots) do place(frame, pos) end
 
-    local side = stuckSide()
-    if side and reagent and combined:IsShown() then
-        if blocked(combined) or blocked(reagent) then return end
-        if db.combined then place(combined, db.combined) end
-        reagent:ClearAllPoints()
-        reagent:SetPoint(side[1], combined, side[2], side[3], side[4])
-        -- Remember where that put it, so opened alone (combined bag closed) it comes back here.
-        remember(reagent, "reagent")
-        return
-    end
-
-    if combined:IsShown() and db.combined and not blocked(combined) then
-        -- Cut the reagent bag loose: it takes the corner the combined bag just left.
-        if reagent and not db.reagent and not blocked(reagent) then
-            reagent:ClearAllPoints()
-            reagent:SetPoint(unpack(corner))
+    for _, key in ipairs(ORDER) do
+        local frame = bags[key]
+        if frame then
+            frame:SetClampedToScreen(true) -- a stuck side, or a spot saved elsewhere, can run off screen
+            local side, base = sideOf(key), bags[STICKS_TO[key]]
+            if side and base then
+                frame:ClearAllPoints()
+                frame:SetPoint(side[1], base, side[2], side[3], side[4])
+                -- Remember where that put it, so opened alone it comes back here.
+                remember(frame, key)
+            elseif db[key] then
+                place(frame, db[key])
+            elseif corner and key ~= "combined" then
+                -- Never dragged: take the corner the moved combined bag left (first come, first served).
+                frame:ClearAllPoints()
+                frame:SetPoint(unpack(corner))
+                corner = nil
+            end
         end
-        place(combined, db.combined)
     end
-    if reagent and db.reagent and not blocked(reagent) then
-        place(reagent, db.reagent)
+end
+
+-- The bag a drag really moves: a stuck bag moves the one it is stuck to, down the whole chain.
+local function dragRoot(frame)
+    local bags = shownBags()
+    local key = keyFor(frame)
+    while key and sideOf(key) and bags[STICKS_TO[key]] do
+        key = STICKS_TO[key]
     end
+    return key and bags[key]
 end
 
 local moving = {}
 
 local function onDragStart(frame)
-    local key = keyFor(frame)
-    if not key then return end
-    -- A stuck reagent bag drags the combined bag, which carries it along.
-    local target = frame
-    local combined = ContainerFrameCombinedBags
-    if key == "reagent" and stuckSide() and combined:IsShown() then target = combined end
-    if blocked(target) then return end
+    local target = dragRoot(frame)
+    if not target or blocked(target) then return end
     -- The title bar's mouse-down opened the bag settings menu; a drag is not a click.
     local menuButton = frame.PortraitButton
     if menuButton and menuButton:IsMenuOpen() then menuButton:CloseMenu() end
@@ -164,9 +149,8 @@ local function onDragStop(frame)
     target:StopMovingOrSizing()
     target:SetUserPlaced(false) -- ours to keep, not the client's layout cache
     local key = keyFor(target)
-    if not key then return end
-    remember(target, key)
-    -- Re-run the layout so a stuck reagent bag, carried along, records its new spot too.
+    if key then remember(target, key) end
+    -- Re-run the layout so bags stuck to this one record their new spots too.
     UpdateContainerFrameAnchors()
 end
 
@@ -228,38 +212,9 @@ local function applyBagBar()
     BagsBar:Layout()
 end
 
--- Settings and slash ---------------------------------------------------------------
+-- Slash ---------------------------------------------------------------------------------
 
 local category
-
-local function registerSettings()
-    category = Settings.RegisterVerticalLayoutCategory("Bag Wrangler")
-
-    local function hideCheckbox(key, label, tooltip)
-        local setting = Settings.RegisterAddOnSetting(category, "BagWrangler_" .. key, key,
-            db, Settings.VarType.Boolean, label, true)
-        setting:SetValueChangedCallback(applyBagBar)
-        Settings.CreateCheckbox(category, setting, tooltip
-            .. " It shows again while you hold an item, so you can still drop a new bag in.")
-    end
-    hideCheckbox("hideBagSlots", "Hide bag slots", "Hide the four bag slots on the bag bar; the backpack stays.")
-    hideCheckbox("hideReagentSlot", "Hide reagent bag slot", "Hide the reagent bag slot on the bag bar.")
-
-    local side = Settings.RegisterAddOnSetting(category, "BagWrangler_ReagentSide", "reagentSide",
-        db, Settings.VarType.String, "Reagent bag", "free")
-    side:SetValueChangedCallback(function() UpdateContainerFrameAnchors() end)
-    Settings.CreateDropdown(category, side, function()
-        local choices = Settings.CreateControlTextContainer()
-        choices:Add("free", "Free", "Drag it on its own; it no longer follows the combined bag.")
-        choices:Add("left", "Stuck left", "Blizzard's own spot, bottoms lined up.")
-        choices:Add("right", "Stuck right")
-        choices:Add("above", "Stuck above")
-        choices:Add("below", "Stuck below")
-        return choices:GetData()
-    end, "Stuck, it moves with the combined bag; dragging either one moves both.")
-
-    Settings.RegisterAddOnCategory(category)
-end
 
 SLASH_BAGWRANGLER1 = "/bagw"
 SlashCmdList.BAGWRANGLER = function(msg)
@@ -287,9 +242,13 @@ events:SetScript("OnEvent", function(_, event, ...)
         db = BagWranglerDB
         if db.hideBagSlots == nil then db.hideBagSlots = true end
         if db.hideReagentSlot == nil then db.hideReagentSlot = true end
-        if db.reagentSide == nil then db.reagentSide = "free" end
+        db.reagentSide = db.reagentSide or "free"
+        db.keyringSide = db.keyringSide or "free"
 
-        registerSettings()
+        category = ns.BuildSettings(db, {
+            bar = applyBagBar,
+            layout = function() UpdateContainerFrameAnchors() end,
+        })
         hooksecurefunc("UpdateContainerFrameAnchors", afterAnchors)
         hookDrag(ContainerFrameCombinedBags)
         for _, frame in ipairs(ContainerFrameContainer.ContainerFrames or {}) do
