@@ -46,6 +46,14 @@ separate bags, the backpack) any way you like and the other two close with it.
   (or a quiver or ammo pouch), so you can still swap one in; moving any other item leaves the bar alone.
   The reagent bag slot has its own **Hide reagent bag slot** box.
 
+**Screenshots**
+
+| | |
+|---|---|
+| ![Combined bag with the reagent bag stuck to its left](images/screenshots/bags-combined.png) | ![The combined-bags picker on the settings page](images/screenshots/settings-combined.png) |
+| ![Separate bags in a row, the reagent bag stuck above](images/screenshots/bags-row.png) | ![The separate-bags picker on the settings page](images/screenshots/settings-separate.png) |
+| ![Separate bags laid out around the backpack](images/screenshots/bags-grid.png) | ![The rest of the settings page](images/screenshots/settings-options.png) |
+
 Slash: `/bagw` opens the settings, `/bagw reset` puts every bag back in its stock spot, `/bagw probe`
 prints the bag mode and the bag order settings (include it in bug reports).
 
