@@ -87,6 +87,17 @@ Build 2026-12-01: `Separate.lua` is a new file, so a **full client restart** fir
 - [ ] Same box with Grid growing up, and with Row growing right: rows line up across each row.
 - [ ] Combined bags, reagent bag stuck left (and right): its item rows line up with the combined bag's.
 
+## Bag spacing (2026-12-02)
+
+A `/reload` is enough (no new file).
+
+- [ ] The page shows a Bag spacing slider reading 11 px, in both modes; nothing has moved.
+- [ ] Separate bags in a Row with the reagent bag stuck: drag the slider to 0 and to 40: the bags close
+      up and spread out at once, the reagent bag too; the value reads in px. `/reload`: it keeps it.
+- [ ] Column, Grid and Stack follow it too; a Grid's rows stay clear of each other at 0.
+- [ ] Combined bags with the reagent bag and keyring stuck: they follow it too.
+- [ ] Defaults on the page puts it back to 11.
+
 ## Anchor (2026-12-01)
 
 `Anchor.lua` is a new file, so a **full client restart** first. Off by default: until ticked, nothing
@@ -159,9 +170,10 @@ the last two lines.
       stay hidden, no gap. Tick it again: gone.
 - [-] Pick up any item: the bag slots reappear; drop or place it: they hide again. (Replaced 2026-12-02:
       a tester found the bar jumping at every item moved, so only a bag shows the slots now.)
-- [ ] Pick up a potion, cloth or a piece of gear from your bags: the bar stays as it is.
-- [ ] Pick up a bag (and, if you have one, a quiver or ammo pouch): the hidden slots show; put it
-      down: they hide again. Drop it onto a slot: it equips.
+- [x] Pick up a potion, cloth or a piece of gear from your bags: the bar stays as it is.
+      (2026-12-02, the owner: "it works".)
+- [x] Pick up a bag (and, if you have one, a quiver or ammo pouch): the hidden slots show; put it
+      down: they hide again. Drop it onto a slot: it equips. (2026-12-02, the owner: "it works".)
 - [ ] Equip a new bag by dragging it onto a slot while they show.
 - [ ] Unticking a Hide box shows those slots at once, ticking hides them again, no `/reload`.
 - [ ] Bag keybinds (backpack, reagent bag, open all bags) still work with the slots hidden.

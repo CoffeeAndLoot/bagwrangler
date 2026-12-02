@@ -114,6 +114,16 @@ the next one slides into the anchor. Approved as a **setting, off by default** (
   The keyring is never in the chain there. Independent: no anchor.
 - `/bagw reset` drops the spot (the setting stays).
 
+## Amendment 2026-12-02: bag spacing (a setting)
+
+The owner asked, after a screenshot of separate bags in a row, for the gap between stuck bags to be
+adjustable. **Bag spacing** (`db.gap`, a slider from 0 to 40 px, default 11, Blizzard's own column gap,
+so nothing moves until it is dragged) sits on the page in both modes, above the checkboxes. It is
+every stuck gap (Claude's call, not objected to): between bags in a pattern, a stuck reagent bag and
+the group or combined bag, and the keyring and the reagent bag. `SIDES` now hold only a direction and
+`stickTo` and `Separate.lua` read the gap each layout pass (`ns.Gap()`). The page's drawings keep a
+fixed sketch gap.
+
 ## Amendment 2026-12-02: slots show only for a bag
 
 A tester (via the owner's Discord) found the bar "reverting to its original look" whenever any item was

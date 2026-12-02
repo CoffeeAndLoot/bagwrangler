@@ -33,19 +33,24 @@ end
 local ORDER = { "combined", "reagent", "keyring" }
 local STICKS_TO = { reagent = "combined", keyring = "reagent" }
 
--- Where a stuck bag sits against the bag it sticks to: its point, that bag's point, x, y.
--- 11 is Blizzard's own gap between bag columns; "left" is the stock reagent spot, bottoms lined up.
-local GAP = 11
+-- Where a stuck bag sits against the bag it sticks to: its point, that bag's point, and which way the
+-- gap runs (x, y). "left" is the stock reagent spot, bottoms lined up.
 local SIDES = {
-    left  = { "BOTTOMRIGHT", "BOTTOMLEFT", -GAP, 0 },
-    right = { "BOTTOMLEFT", "BOTTOMRIGHT", GAP, 0 },
-    above = { "BOTTOMRIGHT", "TOPRIGHT", 0, GAP },
-    below = { "TOPRIGHT", "BOTTOMRIGHT", 0, -GAP },
+    left  = { "BOTTOMRIGHT", "BOTTOMLEFT", -1, 0 },
+    right = { "BOTTOMLEFT", "BOTTOMRIGHT", 1, 0 },
+    above = { "BOTTOMRIGHT", "TOPRIGHT", 0, 1 },
+    below = { "TOPRIGHT", "BOTTOMRIGHT", 0, -1 },
 }
 
 local db
 local holding = false
 local pendingAfterCombat = false
+
+-- The gap between stuck bags ("Bag spacing"); 11 is Blizzard's own gap between bag columns.
+local DEFAULT_GAP = 11
+local function gap()
+    return db.gap or DEFAULT_GAP
+end
 
 local function blocked(frame)
     return frame:IsProtected() and InCombatLockdown()
@@ -116,14 +121,14 @@ end
 -- Sticks `frame` on `side` of `base`; beside it (left, right), its item rows line up with `rowBase`'s.
 local function stickTo(frame, base, side, rowBase)
     local s = SIDES[side]
-    local y = s[4]
+    local x, y = s[3] * gap(), s[4] * gap()
     if side == "left" or side == "right" then y = y + rowLift(rowBase or base, frame) end
     frame:ClearAllPoints()
-    frame:SetPoint(s[1], base, s[2], s[3], y)
+    frame:SetPoint(s[1], base, s[2], x, y)
 end
 
 -- Shared with Separate.lua.
-ns.GAP, ns.SIDES, ns.place, ns.spotOf, ns.rowLift, ns.stickTo = GAP, SIDES, place, spotOf, rowLift, stickTo
+ns.Gap, ns.SIDES, ns.place, ns.spotOf, ns.rowLift, ns.stickTo = gap, SIDES, place, spotOf, rowLift, stickTo
 
 local function usingCombined()
     return ContainerFrameSettingsManager:IsUsingCombinedBags()
@@ -405,6 +410,7 @@ events:SetScript("OnEvent", function(_, event, ...)
         if db.hideBagSlots == nil then db.hideBagSlots = true end
         if db.hideReagentSlot == nil then db.hideReagentSlot = true end
         if db.alignRows == nil then db.alignRows = true end
+        db.gap = db.gap or DEFAULT_GAP
         db.reagentSide = db.reagentSide or "free"
         db.keyringSide = db.keyringSide or "free"
         db.separate = db.separate or {}

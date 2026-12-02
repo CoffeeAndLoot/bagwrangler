@@ -43,9 +43,9 @@ end
 local function nextInColumn(frame, prev, down)
     frame:ClearAllPoints()
     if down then
-        frame:SetPoint("TOPRIGHT", prev, "BOTTOMRIGHT", 0, -ns.GAP)
+        frame:SetPoint("TOPRIGHT", prev, "BOTTOMRIGHT", 0, -ns.Gap())
     else
-        frame:SetPoint("BOTTOMRIGHT", prev, "TOPRIGHT", 0, ns.GAP)
+        frame:SetPoint("BOTTOMRIGHT", prev, "TOPRIGHT", 0, ns.Gap())
     end
 end
 
@@ -56,9 +56,9 @@ local function nextInRow(frame, prev, right, top)
     local y = top and 0 or ns.rowLift(prev, frame)
     frame:ClearAllPoints()
     if right then
-        frame:SetPoint(v .. "LEFT", prev, v .. "RIGHT", ns.GAP, y)
+        frame:SetPoint(v .. "LEFT", prev, v .. "RIGHT", ns.Gap(), y)
     else
-        frame:SetPoint(v .. "RIGHT", prev, v .. "LEFT", -ns.GAP, y)
+        frame:SetPoint(v .. "RIGHT", prev, v .. "LEFT", -ns.Gap(), y)
     end
 end
 
@@ -80,7 +80,7 @@ function LAY.grid(held, sep)
     for i = 2, #held do
         local frame = held[i]
         if (i - 1) % sep.gridWidth == 0 then
-            local lift = ns.GAP + rowMax - rowStart:GetHeight()
+            local lift = ns.Gap() + rowMax - rowStart:GetHeight()
             frame:ClearAllPoints()
             if down then
                 frame:SetPoint("TOP" .. h, rowStart, "BOTTOM" .. h, 0, -lift)
@@ -104,14 +104,14 @@ function LAY.stack(held)
     local colStart, top = held[1], held[1]:GetTop() or 0
     for i = 2, #held do
         local frame = held[i]
-        if top + ns.GAP + frame:GetHeight() > screenTop then
+        if top + ns.Gap() + frame:GetHeight() > screenTop then
             frame:ClearAllPoints()
-            frame:SetPoint("BOTTOMRIGHT", colStart, "BOTTOMLEFT", -ns.GAP, 0)
+            frame:SetPoint("BOTTOMRIGHT", colStart, "BOTTOMLEFT", -ns.Gap(), 0)
             top = (colStart:GetBottom() or 0) + frame:GetHeight()
             colStart = frame
         else
             nextInColumn(frame, held[i - 1], false)
-            top = top + ns.GAP + frame:GetHeight()
+            top = top + ns.Gap() + frame:GetHeight()
         end
     end
 end

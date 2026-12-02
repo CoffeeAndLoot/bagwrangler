@@ -117,6 +117,34 @@ local function choiceRow(parent, label, choices, onPick, buttonWidth)
     return row
 end
 
+-- "<label>  [slider]  <value> px": whole numbers from `min` to `max`. `row:Refresh()` reads `get()`.
+local function sliderRow(parent, label, min, max, get, set)
+    local row = CreateFrame("Frame", nil, parent)
+    row:SetSize(WIDTH, 26)
+    local name = text(row, "GameFontNormal", label)
+    name:SetPoint("LEFT")
+    name:SetWidth(100)
+    local slider = CreateFrame("Slider", nil, row, "UISliderTemplate")
+    slider:SetSize(220, 17)
+    slider:SetPoint("LEFT", name, "RIGHT", 8, 0)
+    slider:SetMinMaxValues(min, max)
+    slider:SetValueStep(1)
+    slider:SetObeyStepOnDrag(true)
+    local value = text(row, "GameFontHighlightSmall")
+    value:SetPoint("LEFT", slider, "RIGHT", 10, 0)
+    slider:SetScript("OnValueChanged", function(_, v)
+        v = math.floor(v + 0.5)
+        value:SetText(v .. " px")
+        if v ~= get() then set(v) end
+    end)
+    function row:Refresh()
+        slider:SetValue(get())
+        value:SetText(get() .. " px")
+    end
+    row.slider = slider
+    return row
+end
+
 local function tooltip(f, tip)
     f:HookScript("OnEnter", function()
         GameTooltip:SetOwner(f, "ANCHOR_RIGHT")
@@ -419,6 +447,13 @@ function ns.BuildSettings(db, on)
             ns.BagOrderOwnedElsewhere)
     end
 
+    local gapRow = sliderRow(page, "Bag spacing", 0, 40, function() return db.gap end, function(v)
+        db.gap = v
+        on.layout()
+    end)
+    tooltip(gapRow.slider, "The gap between stuck bags: between bags in a pattern, a stuck reagent bag and the "
+        .. "group or combined bag, and the keyring and the reagent bag. 11 is Blizzard's own.")
+
     local anchorCheck = dbCheck("anchorOn", "Anchor the bags",
         "One spot your bags build out from. The first open bag sits on it and stuck bags hang off it.\n\n"
         .. "Close that bag on its own (click its button on the bag bar, or its X) and the next open one "
@@ -485,8 +520,11 @@ function ns.BuildSettings(db, on)
             cornerRow.state:SetText("")
         end
 
+        gapRow:Refresh()
+
         local rows = { mode }
         for _, row in ipairs(combined and combinedRows or separateRows) do rows[#rows + 1] = row end
+        rows[#rows + 1] = gapRow
         for _, c in ipairs(checks) do
             rows[#rows + 1] = c
             if c == anchorCheck then rows[#rows + 1] = cornerRow end
@@ -499,7 +537,7 @@ function ns.BuildSettings(db, on)
     panel.OnDefault = function()
         db.reagentSide, db.keyringSide = "free", "free"
         db.hideBagSlots, db.hideReagentSlot, db.alignRows = true, true, true
-        db.anchorOn, db.closeTogether = false, false
+        db.anchorOn, db.closeTogether, db.gap = false, false, 11
         local sep = db.separate
         sep.layout, sep.pattern, sep.hGrow, sep.vGrow, sep.gridWidth, sep.reagentSide =
             "grouped", "stack", "left", "up", 3, "left"

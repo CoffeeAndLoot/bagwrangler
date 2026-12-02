@@ -21,6 +21,8 @@ Options > AddOns > Bag Wrangler shows the choices for the one you use.
   beside it sit a little higher and every row of items lines up. It works for a reagent bag beside the
   combined bag too.
 
+**Bag spacing**: a slider for the gap between stuck bags, 0 to 40 px (11 by default, the game's own).
+
 **Anchor** (off by default)
 
 - **Anchor the bags**: one spot your bags build out from, set with a corner button (bottom right, bottom
