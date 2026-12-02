@@ -35,6 +35,20 @@ Retail, an options window of our own, libraries, per-character positions, bank f
 - Defensive: nothing is moved or shown on a protected frame in combat; the bag bar change waits for
   `PLAYER_REGEN_ENABLED`.
 
+## Amendment 2026-12-01: sticky reagent bag
+
+The owner asked for the reagent bag to optionally stick to the combined bag, all four sides. A
+**Reagent bag** dropdown (`reagentSide`, default `free`): Free (as above), Stuck left (the stock spot,
+bottoms lined up), right (bottoms lined up), above and below (right edges lined up), 11 px apart
+(Blizzard's column gap). Stuck, the reagent bag is anchored to the combined bag, and dragging its title
+bar drags the combined bag instead, so both move together. Only the combined bag's spot is saved then.
+The reagent bag is clamped to the screen so a side that runs off the edge stays visible (it may
+overlap). When the combined bag is closed, a stuck reagent bag behaves as Free.
+
+Also learned in game: the title bar is covered by an invisible `ContainerFramePortraitButtonRouterTemplate`
+button that sends mouse-down to the bag settings menu, so the drag handle is that button; a drag
+closes the menu its mouse-down opened.
+
 ## Approaches considered
 
 1. Standalone addon (chosen; the owner asked for a new addon).

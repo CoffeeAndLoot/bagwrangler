@@ -22,6 +22,13 @@ In-game checks only the owner can run. Tick what you saw; `[-]` is skipped by ch
       glued to the combined bag.
 - [ ] Drag the reagent bag: it stays at its own spot after close, reopen and `/reload`.
 - [ ] `/bagw reset`: both go back to the stock stack (reagent left of the combined bag).
+- [ ] Settings > Reagent bag: pick each of Stuck left, right, above and below with both bags open: the
+      reagent bag jumps to that side at once (no `/reload`), 11 px apart, edges lined up.
+- [ ] Stuck: drag the combined bag, then the reagent bag's title bar: both move together either way,
+      and both reopen in place after a `/reload`.
+- [ ] Stuck below (or above) with the combined bag near the screen's edge: the reagent bag stays on
+      screen (it may overlap the combined bag there).
+- [ ] Back to Free: the reagent bag returns to its own dragged spot (or the corner if it never had one).
 
 ## Bag bar
 

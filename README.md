@@ -3,8 +3,8 @@
 A small WoW Forever addon:
 
 - **Drag the combined bag** anywhere; it stays put.
-- **The reagent bag stays separate**: it no longer rides along with the combined bag, and you can drag it
-  to its own spot.
+- **The reagent bag is your call**: Free (it no longer rides along with the combined bag; drag it to its
+  own spot) or stuck to the combined bag's left, right, top or bottom, moving with it.
 - **Hide bag slots** on the bag bar (on by default): only the backpack shows. The slots come back while
   you hold an item, so you can still swap a bag in. Toggle it in Options > AddOns > Bag Wrangler.
 

@@ -37,6 +37,20 @@ local function keyFor(frame)
     if isReagent(frame) then return "reagent" end
 end
 
+-- Where a stuck reagent bag sits against the combined bag: its point, the combined bag's point, x, y.
+-- 11 is Blizzard's own gap between bag columns; "left" is the stock spot, bottoms lined up.
+local GAP = 11
+local SIDES = {
+    left  = { "BOTTOMRIGHT", "BOTTOMLEFT", -GAP, 0 },
+    right = { "BOTTOMLEFT", "BOTTOMRIGHT", GAP, 0 },
+    above = { "BOTTOMRIGHT", "TOPRIGHT", 0, GAP },
+    below = { "TOPRIGHT", "BOTTOMRIGHT", 0, -GAP },
+}
+
+local function stuckSide()
+    return SIDES[db.reagentSide]
+end
+
 local function place(frame, pos)
     local s = frame:GetEffectiveScale()
     frame:ClearAllPoints()
@@ -49,6 +63,17 @@ local function afterAnchors()
     local reagent
     for _, frame in ipairs(ContainerFrameSettingsManager:GetBagsShown()) do
         if isReagent(frame) then reagent = frame end
+    end
+
+    if reagent then reagent:SetClampedToScreen(true) end -- a stuck side can run off the screen's edge
+
+    local side = stuckSide()
+    if side and reagent and combined:IsShown() then
+        if blocked(combined) or blocked(reagent) then return end
+        if db.combined then place(combined, db.combined) end
+        reagent:ClearAllPoints()
+        reagent:SetPoint(side[1], combined, side[2], side[3], side[4])
+        return
     end
 
     if combined:IsShown() and db.combined and not blocked(combined) then
@@ -67,23 +92,31 @@ end
 local moving = {}
 
 local function onDragStart(frame)
-    if not keyFor(frame) or blocked(frame) then return end
+    local key = keyFor(frame)
+    if not key then return end
+    -- A stuck reagent bag drags the combined bag, which carries it along.
+    local target = frame
+    local combined = ContainerFrameCombinedBags
+    if key == "reagent" and stuckSide() and combined:IsShown() then target = combined end
+    if blocked(target) then return end
     -- The title bar's mouse-down opened the bag settings menu; a drag is not a click.
     local menuButton = frame.PortraitButton
     if menuButton and menuButton:IsMenuOpen() then menuButton:CloseMenu() end
-    moving[frame] = true
-    frame:StartMoving()
+    moving[frame] = target
+    target:StartMoving()
 end
 
 local function onDragStop(frame)
-    local key = keyFor(frame)
-    if not (key and moving[frame]) then return end
+    local target = moving[frame]
+    if not target then return end
     moving[frame] = nil
-    frame:StopMovingOrSizing()
-    frame:SetUserPlaced(false) -- ours to keep, not the client's layout cache
-    local s = frame:GetEffectiveScale()
-    db[key] = { x = frame:GetLeft() * s, y = frame:GetBottom() * s }
-    place(frame, db[key])
+    target:StopMovingOrSizing()
+    target:SetUserPlaced(false) -- ours to keep, not the client's layout cache
+    local key = keyFor(target)
+    if not key then return end
+    local s = target:GetEffectiveScale()
+    db[key] = { x = target:GetLeft() * s, y = target:GetBottom() * s }
+    place(target, db[key])
 end
 
 -- An invisible button (ContainerFramePortraitButtonRouterTemplate) covers the whole title bar and
@@ -154,6 +187,20 @@ local function registerSettings()
     Settings.CreateCheckbox(category, setting,
         "Hide the four bag slots and the reagent bag slot on the bag bar; the backpack stays. "
         .. "They show again while you hold an item, so you can still drop a new bag in.")
+
+    local side = Settings.RegisterAddOnSetting(category, "BagWrangler_ReagentSide", "reagentSide",
+        db, Settings.VarType.String, "Reagent bag", "free")
+    side:SetValueChangedCallback(function() UpdateContainerFrameAnchors() end)
+    Settings.CreateDropdown(category, side, function()
+        local choices = Settings.CreateControlTextContainer()
+        choices:Add("free", "Free", "Drag it on its own; it no longer follows the combined bag.")
+        choices:Add("left", "Stuck left", "Blizzard's own spot, bottoms lined up.")
+        choices:Add("right", "Stuck right")
+        choices:Add("above", "Stuck above")
+        choices:Add("below", "Stuck below")
+        return choices:GetData()
+    end, "Stuck, it moves with the combined bag; dragging either one moves both.")
+
     Settings.RegisterAddOnCategory(category)
 end
 
@@ -182,6 +229,7 @@ events:SetScript("OnEvent", function(_, event, ...)
         BagWranglerDB = BagWranglerDB or {}
         db = BagWranglerDB
         if db.hideBagSlots == nil then db.hideBagSlots = true end
+        if db.reagentSide == nil then db.reagentSide = "free" end
 
         registerSettings()
         hooksecurefunc("UpdateContainerFrameAnchors", afterAnchors)
