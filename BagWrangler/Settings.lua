@@ -19,6 +19,11 @@ local LOOK = {
 
 -- Drawing helpers --------------------------------------------------------------------
 
+-- "left of", "right of", "above", "below": for "Stuck <where> the reagent bag."
+local function where(side)
+    return (side == "left" or side == "right") and (side .. " of") or side
+end
+
 -- Top-left of a w x h box stuck on `side` of box b; mirrors the core's anchors (scene y runs down).
 local function stick(b, w, h, side)
     if side == "left" then return b.x - GAP - w, b.y + b.h - h end
@@ -178,10 +183,10 @@ local function combinedView(page, db, setSide)
         keyring.label:SetText(kSide == "free" and "Key\nfree" or "Keyring")
         reagentRow:Select(rSide)
         reagentRow.state:SetText(rSide == "free" and "Drag it anywhere on its own."
-            or "Stuck " .. rSide .. " of the combined bag.")
+            or "Stuck " .. where(rSide) .. " the combined bag.")
         keyringRow:Select(kSide)
         keyringRow.state:SetText(kSide == "free" and "Drag it anywhere on its own."
-            or "Stuck " .. kSide .. " of the reagent bag.")
+            or "Stuck " .. where(kSide) .. " the reagent bag.")
     end
 
     return { hint, sc, reagentRow, keyringRow }, refresh
@@ -348,7 +353,7 @@ local function separateView(page, db, on, redraw)
         end
         reagentRow:Select(rSide)
         reagentRow.state:SetText(rSide == "free" and "Drag it anywhere on its own."
-            or "Stuck " .. rSide .. " of the group. Click a faded spot to move it.")
+            or "Stuck " .. where(rSide) .. " the group. Click a faded spot to move it.")
         note:SetText(PATTERN_NOTE[p] .. " Drag any bag to move the group.")
     end
 
@@ -425,7 +430,7 @@ function ns.BuildSettings(db, on)
         db.anchor = ns.AnchorPreset(point)
         on.layout()
         refresh()
-    end, 96)
+    end, 84)
 
     dbCheck("closeTogether", "Closing the bag closes the reagent bag and keyring",
         "When you close the combined bag (with separate bags, the backpack), however you close it, the "
@@ -473,7 +478,7 @@ function ns.BuildSettings(db, on)
         cornerRow:SetShown(db.anchorOn == true)
         if db.anchor and not db.anchor.preset then
             cornerRow:Select(nil)
-            cornerRow.state:SetText("Set where you last dropped the bags.")
+            cornerRow.state:SetText("Your dropped spot.")
         else
             cornerRow:Select(db.anchor and db.anchor.preset or "BOTTOMRIGHT") -- never set: bottom right
             cornerRow.state:SetText("")
