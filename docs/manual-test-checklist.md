@@ -97,8 +97,12 @@ changes.
 - [ ] Combined bags, reagent bag and keyring stuck, all open, Bottom right: the combined bag's
       bottom-right corner sits 20 px in from the right and clear of the action bars; the reagent bag and
       keyring hang off it as stuck.
-- [ ] Close the combined bag: the reagent bag slides into the anchor, the keyring still on it. Reopen
+- [x] Close the combined bag: the reagent bag slides into the anchor, the keyring still on it. Reopen
       the combined bag: it takes the anchor back and the others step out beside it.
+      (2026-12-01, the owner: works when clicking the bag bar buttons. A keybind that toggles all bags
+      opens and closes them together, so nothing slides; expected, and now said in the tooltip.)
+- [ ] Hover Anchor the bags: the tooltip says a bag closed on its own slides the next one in, and that
+      an all-bags keybind moves them together.
 - [ ] Combined open, reagent bag closed, keyring open: the keyring takes the reagent bag's side of the
       combined bag.
 - [ ] Each corner button: the chain moves to that corner at once and grows toward the screen's middle.

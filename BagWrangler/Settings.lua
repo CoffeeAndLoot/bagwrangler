@@ -415,9 +415,12 @@ function ns.BuildSettings(db, on)
     end
 
     local anchorCheck = dbCheck("anchorOn", "Anchor the bags",
-        "One spot your bags build out from. The first open bag sits on it and stuck bags hang off it; close "
-        .. "that bag and the next one slides into the spot. Set it with a corner button, or drop the first "
-        .. "bag anywhere. Free bags keep their own spots.", on.layout)
+        "One spot your bags build out from. The first open bag sits on it and stuck bags hang off it.\n\n"
+        .. "Close that bag on its own (click its button on the bag bar, or its X) and the next open one "
+        .. "slides into the spot. A keybind that opens or closes all your bags moves them all at once, so "
+        .. "nothing slides then.\n\n"
+        .. "Set the spot with a corner button, or drop the first bag anywhere. Free bags keep their own "
+        .. "spots.", on.layout)
     local cornerRow = choiceRow(page, "Anchor at", ns.ANCHOR_CORNERS, function(point)
         db.anchor = ns.AnchorPreset(point)
         on.layout()

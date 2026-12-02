@@ -25,8 +25,9 @@ Options > AddOns > Bag Wrangler shows the choices for the one you use.
 
 - **Anchor the bags**: one spot your bags build out from, set with a corner button (bottom right, bottom
   left, top right, top left) or by dropping the first bag anywhere. The first open bag sits on it and
-  stuck bags hang off it; close that bag and the next one slides into the spot. Free bags keep their
-  own spots.
+  stuck bags hang off it; close that bag on its own (its bag bar button or its X) and the next one
+  slides into the spot. A keybind that opens or closes all your bags moves them all at once, so nothing
+  slides then. Free bags keep their own spots.
 
 **Bag order**
 
