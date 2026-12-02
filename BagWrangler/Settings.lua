@@ -378,26 +378,40 @@ function ns.BuildSettings(db, on)
     local combinedRows, refreshCombined = combinedView(page, db, setSide)
     local separateRows, refreshSeparate = separateView(page, db, on, function() refresh() end)
 
+    -- A checkbox; `get()` is what it shows, `set(on)` saves and applies a click, `locked()` greys it out.
     local checks = {}
-    local function check(key, label, tip, apply)
+    local function check(label, tip, get, set, locked)
         local c = CreateFrame("CheckButton", nil, page, "UICheckButtonTemplate")
         c.Text:SetFontObject("GameFontHighlight")
         c.Text:SetText(label)
+        c.label, c.get, c.locked = label, get, locked
         c:SetScript("OnClick", function(self)
-            db[key] = self:GetChecked() and true or false
-            apply()
+            set(self:GetChecked() and true or false)
+            refresh()
         end)
         tooltip(c, tip)
         checks[#checks + 1] = c
-        c.key = key
     end
+    local function dbCheck(key, label, tip, apply)
+        check(label, tip, function() return db[key] end, function(v) db[key] = v; apply() end)
+    end
+    local function orderCheck(which, label, tip)
+        check(label, tip .. " The game forgets it at every reload; Bag Wrangler hands your choice back. "
+            .. "Until you click it, the game's own setting is left alone.",
+            function() return ns.BagOrderGet(db, which) end,
+            function(v) ns.BagOrderSet(db, which, v) end,
+            ns.BagOrderOwnedElsewhere)
+    end
+
     local slotTip = " It shows again while you hold an item, so you can still drop a new bag in."
-    check("alignRows", "Line up item rows",
+    dbCheck("alignRows", "Line up item rows",
         "The backpack's and combined bag's money bar makes them taller at the bottom. Bags beside them sit "
         .. "a little higher so every row of items lines up across them.", on.layout)
-    check("hideBagSlots", "Hide bag slots",
+    orderCheck("insert", "New items fill bags left to right", "Where loot and purchases land in your bags.")
+    orderCheck("sort", "Sort bags right to left", "Which way the game sorts your bags.")
+    dbCheck("hideBagSlots", "Hide bag slots",
         "Hide the four bag slots on the bag bar; the backpack stays." .. slotTip, on.bar)
-    check("hideReagentSlot", "Hide reagent bag slot", "Hide the reagent bag slot on the bag bar." .. slotTip, on.bar)
+    dbCheck("hideReagentSlot", "Hide reagent bag slot", "Hide the reagent bag slot on the bag bar." .. slotTip, on.bar)
 
     -- Stacks the shown rows top to bottom under the title.
     local function flow(rows)
@@ -419,7 +433,12 @@ function ns.BuildSettings(db, on)
         for _, row in ipairs(combinedRows) do row:SetShown(combined) end
         for _, row in ipairs(separateRows) do row:SetShown(not combined) end
         if combined then refreshCombined() else refreshSeparate() end
-        for _, c in ipairs(checks) do c:SetChecked(db[c.key]) end
+        for _, c in ipairs(checks) do
+            c:SetChecked(c.get() == true)
+            local locked = c.locked and c.locked()
+            c:SetEnabled(not locked)
+            c.Text:SetText(locked and (c.label .. "  (Goblin Things handles this)") or c.label)
+        end
 
         local rows = { mode }
         for _, row in ipairs(combined and combinedRows or separateRows) do rows[#rows + 1] = row end

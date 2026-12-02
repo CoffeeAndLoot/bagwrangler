@@ -91,6 +91,29 @@ The owner wanted the reagent bag slot back on the bar without the four bags. **H
 covers `CharacterBag0Slot`..`CharacterBag3Slot` only; **Hide reagent bag slot** (`hideReagentSlot`,
 default on, so nothing changed for an existing install) covers `CharacterReagentBag0Slot`.
 
+## Amendment 2026-12-01: bag order (copied from Goblin Things)
+
+The owner asked for Goblin Things' two bag switches here too, Goblin Things left as it is:
+**New items fill bags left to right** and **Sort bags right to left** (`C_Container` Get/Set
+`InsertItemsLeftToRight` / `SortBagsRightToLeft`, in this build's `ContainerDocumentation.lua`).
+`BagOrder.lua` keeps the four rules Goblin Things learned on 2026-11-15 (its checklist, "Bag directions
+kept through a reload"): the game forgets them at `/reload`, so a choice is saved and handed back;
+handing back as the world loads did not stick, so it is checked at every `BAG_UPDATE_DELAYED`; the
+game's read lags its write, so a box shows the saved choice once there is one; never chosen, the
+game's value is left alone.
+
+New here, from the owner's report: loot taken after login before the bags were ever opened went the
+wrong way. `BAG_UPDATE_DELAYED` fires after an item lands, so the first loot could beat the re-apply.
+Now the choice is also set unconditionally at `PLAYER_ENTERING_WORLD`, 2 and 10 seconds after it, and
+at `LOOT_READY` (before loot is taken). Untested in game. `/bagw probe` prints the game's value beside
+the saved choice for each.
+
+While Goblin Things is loaded (`C_AddOns.IsAddOnLoaded("GoblinThings")`) Bag Wrangler changes
+nothing and greys both boxes, "(Goblin Things handles this)": both addons re-applying at every bag
+change would fight whenever their saved choices differ. The saved keys are Bag Wrangler's own
+(`bagsFillLeft`, `bagsSortRight` in `BagWranglerDB`), so a choice made in Goblin Things is not carried
+over.
+
 ## Approaches considered
 
 1. Standalone addon (chosen; the owner asked for a new addon).

@@ -8,4 +8,5 @@
 
 BagWrangler.lua
 Separate.lua
+BagOrder.lua
 Settings.lua

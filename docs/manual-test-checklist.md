@@ -83,6 +83,23 @@ Build 2026-12-01: `Separate.lua` is a new file, so a **full client restart** fir
 - [ ] Same box with Grid growing up, and with Row growing right: rows line up across each row.
 - [ ] Combined bags, reagent bag stuck left (and right): its item rows line up with the combined bag's.
 
+## Bag order (2026-12-01)
+
+`BagOrder.lua` is a new file, so a **full client restart** first. Goblin Things **disabled** for all but
+the last two lines.
+
+- [ ] The page shows New items fill bags left to right and Sort bags right to left under Line up item
+      rows, each reading the game's own setting before you click it.
+- [ ] Tick New items fill bags left to right, loot or buy something: it lands at the other end of your
+      bags from before. Untick: back to the first end.
+- [ ] Tick it, log out fully and back in, and **without opening any bag** kill and loot a mob: the loot
+      lands at the ticked end. Same after a `/reload`. If not, run `/bagw probe` and send its line.
+- [ ] Sort bags right to left: tick and untick, the box keeps your choice through a `/reload`.
+- [ ] `/bagw probe` reads "fill left to right: game true, saved true" (or false and false) after a choice.
+- [ ] Goblin Things enabled again: both boxes are greyed with "(Goblin Things handles this)", clicking
+      does nothing, and Goblin Things' own boxes still work as before.
+- [ ] With both enabled, loot several items: no flip-flopping of where they land.
+
 ## Bag bar
 
 - [x] Hide bag slots on (default): only the backpack (and keyring) is on the bar, with no empty frame

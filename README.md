@@ -21,12 +21,19 @@ Options > AddOns > Bag Wrangler shows the choices for the one you use.
   beside it sit a little higher and every row of items lines up. It works for a reagent bag beside the
   combined bag too.
 
+**Bag order**
+
+- **New items fill bags left to right** and **Sort bags right to left**: the game's own settings, which
+  it forgets at every reload; Bag Wrangler remembers your choice and hands it back, at login and before
+  each loot. While Goblin Things is enabled, it handles these instead.
+
 **Bag bar**
 
 - **Hide bag slots** (on by default): only the backpack shows. The slots come back while you hold an
   item, so you can still swap a bag in. The reagent bag slot has its own **Hide reagent bag slot** box.
 
-Slash: `/bagw` opens the settings, `/bagw reset` puts every bag back in its stock spot.
+Slash: `/bagw` opens the settings, `/bagw reset` puts every bag back in its stock spot, `/bagw probe`
+prints the bag mode and the bag order settings (include it in bug reports).
 
 Install: copy or junction `BagWrangler\` into `World of Warcraft\_forever_\Interface\AddOns\`, then
 fully restart the client.

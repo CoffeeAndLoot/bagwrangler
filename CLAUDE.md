@@ -15,8 +15,9 @@ Designs and their dated amendments: `docs/superpowers/specs/2026-12-01-bagwrangl
 - "Verified in source" is not "verified in game". Only the owner runs the client; every UI or
   behaviour change adds a checklist entry, ticked only for what the owner saw.
 - `BagWrangler.lua` owns every bag and bag bar change and the combined-bags layout; `Separate.lua` is
-  the separate-bags layout, called from it; `Settings.lua` is the options page and only writes `db` and
-  calls back. No libraries.
+  the separate-bags layout, called from it; `BagOrder.lua` is the two bag order switches copied from
+  Goblin Things (it stands down while Goblin Things is loaded; keep the two in step by hand);
+  `Settings.lua` is the options page and only writes `db` and calls back. No libraries.
 - Adding a file to the TOC needs a full client restart, not `/reload`. Say so.
 - Calendar versions (`2026.12.01`, `.2` for a second that day), written only in the TOC.
 - Commit after each change: `Area: plain sentence`. Push only when the owner asks. CI runs a Lua 5.1

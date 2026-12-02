@@ -274,11 +274,15 @@ local category, refreshSettings
 
 SLASH_BAGWRANGLER1 = "/bagw"
 SlashCmdList.BAGWRANGLER = function(msg)
-    if strtrim(msg or ""):lower() == "reset" then
+    local word = strtrim(msg or ""):lower()
+    if word == "reset" then
         db.combined, db.reagent, db.keyring, db.group = nil, nil, nil, nil
         db.bags = {}
         UpdateContainerFrameAnchors()
         print("|cffd4a017Bag Wrangler:|r bags back in their stock spots.")
+    elseif word == "probe" then
+        print("|cffd4a017Bag Wrangler:|r " .. (usingCombined() and "combined" or "separate") .. " bags; "
+            .. ns.BagOrderProbe(db))
     else
         Settings.OpenToCategory(category:GetID())
     end
@@ -292,6 +296,8 @@ events:RegisterEvent("PLAYER_ENTERING_WORLD")
 events:RegisterEvent("CURSOR_CHANGED")
 events:RegisterEvent("PLAYER_REGEN_ENABLED")
 events:RegisterEvent("USE_COMBINED_BAGS_CHANGED")
+events:RegisterEvent("BAG_UPDATE_DELAYED")
+events:RegisterEvent("LOOT_READY")
 
 -- Separate-mode defaults: Blizzard's own stack, so nothing moves until the player picks something.
 local SEPARATE_DEFAULTS = {
@@ -330,6 +336,15 @@ events:SetScript("OnEvent", function(_, event, ...)
         return
     elseif event == "PLAYER_ENTERING_WORLD" then
         applyBagBar()
+        -- Bag order: the game may drop it while the world finishes loading, so hand it back now and
+        -- twice more, before any loot can land.
+        ns.BagOrderApply(db, true)
+        C_Timer.After(2, function() ns.BagOrderApply(db, true) end)
+        C_Timer.After(10, function() ns.BagOrderApply(db, true) end)
+    elseif event == "LOOT_READY" then
+        ns.BagOrderApply(db, true) -- just before the loot is taken
+    elseif event == "BAG_UPDATE_DELAYED" then
+        ns.BagOrderApply(db, false)
     elseif event == "CURSOR_CHANGED" then
         local _, newCursorType = ...
         local now = HOLDING_TYPES[newCursorType] == true
