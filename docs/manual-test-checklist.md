@@ -78,8 +78,9 @@ Build 2026-12-01: `Separate.lua` is a new file, so a **full client restart** fir
 - [ ] `/bagw reset`: every bag back in the stock stack, in both modes.
 - [x] The page in separate mode is not cut off at the bottom (Grid shows the most rows).
       (2026-12-01, the owner: the settings ran past the window. The page now scrolls.)
-- [ ] The page scrolls: the mouse wheel and the scroll bar on the right reach the last checkbox, in
+- [x] The page scrolls: the mouse wheel and the scroll bar on the right reach the last checkbox, in
       both modes; when everything fits, no scroll bar shows. Clicks on the drawings still work.
+      (2026-12-01, the owner: "scrolling works".)
 - [ ] Line up item rows on (default), Row growing left with the reagent bag stuck left: every bag's
       bottom row of items is level with the backpack's, the reagent bag's too; the backpack stays put
       and the others sit a little higher. Untick it: bottom edges line up again, at once.
