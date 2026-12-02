@@ -427,6 +427,10 @@ function ns.BuildSettings(db, on)
         refresh()
     end, 96)
 
+    dbCheck("closeTogether", "Closing the bag closes the reagent bag and keyring",
+        "When you close the combined bag (with separate bags, the backpack), however you close it, the "
+        .. "reagent bag and keyring close with it. Opening it does not open them.", function() end)
+
     local slotTip = " It shows again while you hold an item, so you can still drop a new bag in."
     dbCheck("alignRows", "Line up item rows",
         "The backpack's and combined bag's money bar makes them taller at the bottom. Bags beside them sit "
@@ -489,7 +493,7 @@ function ns.BuildSettings(db, on)
     panel.OnDefault = function()
         db.reagentSide, db.keyringSide = "free", "free"
         db.hideBagSlots, db.hideReagentSlot, db.alignRows = true, true, true
-        db.anchorOn = false
+        db.anchorOn, db.closeTogether = false, false
         local sep = db.separate
         sep.layout, sep.pattern, sep.hGrow, sep.vGrow, sep.gridWidth, sep.reagentSide =
             "grouped", "stack", "left", "up", 3, "left"

@@ -29,6 +29,9 @@ Options > AddOns > Bag Wrangler shows the choices for the one you use.
   slides into the spot. A keybind that opens or closes all your bags moves them all at once, so nothing
   slides then. Free bags keep their own spots.
 
+**Closing the bag closes the reagent bag and keyring** (off by default): close the combined bag (with
+separate bags, the backpack) any way you like and the other two close with it.
+
 **Bag order**
 
 - **New items fill bags left to right** and **Sort bags right to left**: the game's own settings, which

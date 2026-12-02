@@ -273,6 +273,24 @@ local function titleBarOf(frame)
     end
 end
 
+-- "Closing the bag closes the reagent bag and keyring": when the main bag hides, however it was
+-- closed, the other two go with it. The main bag is the combined bag, or with separate bags the
+-- backpack. Its X already does this (CloseAllBags); the backpack button and keybind do not.
+local function closeTheRest(frame)
+    if not db.closeTogether then return end
+    local main
+    if usingCombined() then
+        main = frame == ContainerFrameCombinedBags
+    else
+        main = frame ~= ContainerFrameCombinedBags and frame.GetBagID
+            and frame:GetBagID() == Enum.BagIndex.Backpack
+    end
+    if main then
+        CloseBag(Enum.BagIndex.ReagentBag)
+        CloseBag(Enum.BagIndex.Keyring)
+    end
+end
+
 local function hookDrag(frame)
     local handles = { frame, titleBarOf(frame) }
     for _, handle in ipairs(handles) do
@@ -382,8 +400,10 @@ events:SetScript("OnEvent", function(_, event, ...)
         })
         hooksecurefunc("UpdateContainerFrameAnchors", afterAnchors)
         hookDrag(ContainerFrameCombinedBags)
+        ContainerFrameCombinedBags:HookScript("OnHide", closeTheRest)
         for _, frame in ipairs(ContainerFrameContainer.ContainerFrames or {}) do
             hookDrag(frame)
+            frame:HookScript("OnHide", closeTheRest)
         end
         if BagsBar then hooksecurefunc(BagsBar, "SetSize", afterBarSetSize) end
         events:UnregisterEvent("ADDON_LOADED")

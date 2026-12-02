@@ -114,6 +114,16 @@ the next one slides into the anchor. Approved as a **setting, off by default** (
   The keyring is never in the chain there. Independent: no anchor.
 - `/bagw reset` drops the spot (the setting stays).
 
+## Amendment 2026-12-01: closing the bag closes the rest (a setting)
+
+A user's ask, relayed by the owner: closing the bag closes the reagent bag and keyring too. In source,
+the combined bag's X already does (`ContainerFrameCombinedBagsMixin:Close` calls `CloseAllBags`, which
+closes bags 1-5 and the keyring), but the backpack button and keybind (`CloseBackpack`) close the
+combined bag alone. **Closing the bag closes the reagent bag and keyring** (`db.closeTogether`, off by
+default) hooks the main bag's `OnHide`, so every way of closing it counts: the combined bag, or with
+separate bags the backpack. It then calls `CloseBag(Enum.BagIndex.ReagentBag)` and
+`CloseBag(Enum.BagIndex.Keyring)`, stuck or free. Opening the bag opens nothing else. Untested in game.
+
 ## Amendment 2026-12-01: bag order (copied from Goblin Things)
 
 The owner asked for Goblin Things' two bag switches here too, Goblin Things left as it is:
