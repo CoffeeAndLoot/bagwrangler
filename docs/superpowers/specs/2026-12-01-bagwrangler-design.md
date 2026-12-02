@@ -49,6 +49,14 @@ Also learned in game: the title bar is covered by an invisible `ContainerFramePo
 button that sends mouse-down to the bag settings menu, so the drag handle is that button; a drag
 closes the menu its mouse-down opened.
 
+## Amendment 2026-12-01: a stuck reagent bag opened alone
+
+Seen in game: stuck, the reagent bag opened from its own slot (combined bag closed) landed in
+Blizzard's corner, since a stuck bag had no spot of its own. Now every time it is stuck beside the
+combined bag its screen spot is saved as `db.reagent`, so opened alone it comes back there. A drag
+re-runs `UpdateContainerFrameAnchors` so the carried reagent bag records its new spot too. Side effect,
+accepted: switching back to Free leaves the reagent bag where it last sat while stuck.
+
 ## Amendment 2026-12-01: reagent slot on its own box
 
 The owner wanted the reagent bag slot back on the bar without the four bags. **Hide bag slots** now

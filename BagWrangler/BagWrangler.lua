@@ -57,6 +57,12 @@ local function place(frame, pos)
     frame:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", pos.x / s, pos.y / s)
 end
 
+local function remember(frame, key)
+    local s = frame:GetEffectiveScale()
+    local left, bottom = frame:GetLeft(), frame:GetBottom()
+    if left and bottom then db[key] = { x = left * s, y = bottom * s } end
+end
+
 -- Runs after Blizzard stacks the open bags from the bottom-right corner.
 local function afterAnchors()
     local combined = ContainerFrameCombinedBags
@@ -73,6 +79,8 @@ local function afterAnchors()
         if db.combined then place(combined, db.combined) end
         reagent:ClearAllPoints()
         reagent:SetPoint(side[1], combined, side[2], side[3], side[4])
+        -- Remember where that put it, so opened alone (combined bag closed) it comes back here.
+        remember(reagent, "reagent")
         return
     end
 
@@ -114,9 +122,9 @@ local function onDragStop(frame)
     target:SetUserPlaced(false) -- ours to keep, not the client's layout cache
     local key = keyFor(target)
     if not key then return end
-    local s = target:GetEffectiveScale()
-    db[key] = { x = target:GetLeft() * s, y = target:GetBottom() * s }
-    place(target, db[key])
+    remember(target, key)
+    -- Re-run the layout so a stuck reagent bag, carried along, records its new spot too.
+    UpdateContainerFrameAnchors()
 end
 
 -- An invisible button (ContainerFramePortraitButtonRouterTemplate) covers the whole title bar and

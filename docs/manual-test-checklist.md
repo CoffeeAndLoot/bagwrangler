@@ -28,6 +28,9 @@ In-game checks only the owner can run. Tick what you saw; `[-]` is skipped by ch
       and both reopen in place after a `/reload`.
 - [ ] Stuck below (or above) with the combined bag near the screen's edge: the reagent bag stays on
       screen (it may overlap the combined bag there).
+- [ ] Stuck: open all bags, close them, then open only the reagent bag (its bag bar slot or keybind):
+      it opens where it sat beside the combined bag, not in the corner. Same after moving the
+      combined bag and after a `/reload`.
 - [ ] Back to Free: the reagent bag returns to its own dragged spot (or the corner if it never had one).
 
 ## Bag bar
