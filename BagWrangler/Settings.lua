@@ -401,9 +401,10 @@ function ns.BuildSettings(db, on)
         end)
         tooltip(c, tip)
         checks[#checks + 1] = c
+        return c
     end
     local function dbCheck(key, label, tip, apply)
-        check(label, tip, function() return db[key] end, function(v) db[key] = v; apply() end)
+        return check(label, tip, function() return db[key] end, function(v) db[key] = v; apply() end)
     end
     local function orderCheck(which, label, tip)
         check(label, tip .. " The game forgets it at every reload; Bag Wrangler hands your choice back. "
@@ -412,6 +413,16 @@ function ns.BuildSettings(db, on)
             function(v) ns.BagOrderSet(db, which, v) end,
             ns.BagOrderOwnedElsewhere)
     end
+
+    local anchorCheck = dbCheck("anchorOn", "Anchor the bags",
+        "One spot your bags build out from. The first open bag sits on it and stuck bags hang off it; close "
+        .. "that bag and the next one slides into the spot. Set it with a corner button, or drop the first "
+        .. "bag anywhere. Free bags keep their own spots.", on.layout)
+    local cornerRow = choiceRow(page, "Anchor at", ns.ANCHOR_CORNERS, function(point)
+        db.anchor = ns.AnchorPreset(point)
+        on.layout()
+        refresh()
+    end, 96)
 
     local slotTip = " It shows again while you hold an item, so you can still drop a new bag in."
     dbCheck("alignRows", "Line up item rows",
@@ -452,9 +463,21 @@ function ns.BuildSettings(db, on)
             c.Text:SetText(locked and (c.label .. "  (Goblin Things handles this)") or c.label)
         end
 
+        cornerRow:SetShown(db.anchorOn == true)
+        if db.anchor and not db.anchor.preset then
+            cornerRow:Select(nil)
+            cornerRow.state:SetText("Set where you last dropped the bags.")
+        else
+            cornerRow:Select(db.anchor and db.anchor.preset or "BOTTOMRIGHT") -- never set: bottom right
+            cornerRow.state:SetText("")
+        end
+
         local rows = { mode }
         for _, row in ipairs(combined and combinedRows or separateRows) do rows[#rows + 1] = row end
-        for _, c in ipairs(checks) do rows[#rows + 1] = c end
+        for _, c in ipairs(checks) do
+            rows[#rows + 1] = c
+            if c == anchorCheck then rows[#rows + 1] = cornerRow end
+        end
         flow(rows)
     end
 
@@ -463,6 +486,7 @@ function ns.BuildSettings(db, on)
     panel.OnDefault = function()
         db.reagentSide, db.keyringSide = "free", "free"
         db.hideBagSlots, db.hideReagentSlot, db.alignRows = true, true, true
+        db.anchorOn = false
         local sep = db.separate
         sep.layout, sep.pattern, sep.hGrow, sep.vGrow, sep.gridWidth, sep.reagentSide =
             "grouped", "stack", "left", "up", 3, "left"

@@ -21,6 +21,13 @@ Options > AddOns > Bag Wrangler shows the choices for the one you use.
   beside it sit a little higher and every row of items lines up. It works for a reagent bag beside the
   combined bag too.
 
+**Anchor** (off by default)
+
+- **Anchor the bags**: one spot your bags build out from, set with a corner button (bottom right, bottom
+  left, top right, top left) or by dropping the first bag anywhere. The first open bag sits on it and
+  stuck bags hang off it; close that bag and the next one slides into the spot. Free bags keep their
+  own spots.
+
 **Bag order**
 
 - **New items fill bags left to right** and **Sort bags right to left**: the game's own settings, which

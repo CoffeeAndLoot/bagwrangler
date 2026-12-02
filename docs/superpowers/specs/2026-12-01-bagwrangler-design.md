@@ -91,6 +91,29 @@ The owner wanted the reagent bag slot back on the bar without the four bags. **H
 covers `CharacterBag0Slot`..`CharacterBag3Slot` only; **Hide reagent bag slot** (`hideReagentSlot`,
 default on, so nothing changed for an existing install) covers `CharacterReagentBag0Slot`.
 
+## Amendment 2026-12-01: the anchor (a setting)
+
+A user's ask, relayed by the owner: one spot on screen the bags build out from, say the bottom-right
+corner. The first open bag in the stuck chain sits on it and the rest hang off it; close that bag and
+the next one slides into the anchor. Approved as a **setting, off by default** ("Anchor the bags",
+`db.anchorOn`); off, everything behaves as before.
+
+- **The spot** (`db.anchor = { x, y, point }`, screen pixels and the bag corner pinned there) is shared
+  by both modes. Set it two ways (the owner chose both): **corner buttons** (Bottom right, Bottom left,
+  Top right, Top left; 20 px in from the sides and top, 90 up from the bottom to clear the action bars;
+  `preset` marks which), or **dropping** the chain's first bag, where the screen quarter its centre
+  lands in picks the corner (so bags grow toward the middle). Never set: the bottom-right preset.
+- **Combined mode**: the chain is the combined bag, then the reagent bag if stuck, then the keyring if
+  stuck and the reagent bag is in the chain. The first open member sits on the anchor (its `point`
+  corner); each later open member sticks to the last open one, taking the side of the first closed slot
+  between them (combined open, reagent closed, keyring open: the keyring takes the reagent bag's side of
+  the combined bag). Dragging any chain member drags the first open one; dropping it sets the anchor.
+  Free bags keep their own spots.
+- **Separate mode** (Grouped): the anchor is the group's spot, the first open group bag's pattern
+  corner (`groupPoint`) pinned on it. A stuck reagent bag takes the anchor when no group bag is open.
+  The keyring is never in the chain there. Independent: no anchor.
+- `/bagw reset` drops the spot (the setting stays).
+
 ## Amendment 2026-12-01: bag order (copied from Goblin Things)
 
 The owner asked for Goblin Things' two bag switches here too, Goblin Things left as it is:

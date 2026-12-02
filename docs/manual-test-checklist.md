@@ -87,6 +87,28 @@ Build 2026-12-01: `Separate.lua` is a new file, so a **full client restart** fir
 - [ ] Same box with Grid growing up, and with Row growing right: rows line up across each row.
 - [ ] Combined bags, reagent bag stuck left (and right): its item rows line up with the combined bag's.
 
+## Anchor (2026-12-01)
+
+`Anchor.lua` is a new file, so a **full client restart** first. Off by default: until ticked, nothing
+changes.
+
+- [ ] Tick Anchor the bags: a row of four corner buttons shows under it, Bottom right lit. Untick: the
+      row goes and the bags behave as before.
+- [ ] Combined bags, reagent bag and keyring stuck, all open, Bottom right: the combined bag's
+      bottom-right corner sits 20 px in from the right and clear of the action bars; the reagent bag and
+      keyring hang off it as stuck.
+- [ ] Close the combined bag: the reagent bag slides into the anchor, the keyring still on it. Reopen
+      the combined bag: it takes the anchor back and the others step out beside it.
+- [ ] Combined open, reagent bag closed, keyring open: the keyring takes the reagent bag's side of the
+      combined bag.
+- [ ] Each corner button: the chain moves to that corner at once and grows toward the screen's middle.
+- [ ] Drag any chain bag and drop it in the top-left quarter: it pins by its top-left corner there; the
+      corner row reads "Set where you last dropped the bags." Close and reopen: same spot. `/reload`: same.
+- [ ] A Free reagent bag (or keyring) keeps its own spot; only stuck bags follow the anchor.
+- [ ] Separate bags, Grouped: the group's first bag sits on the anchor; close every group bag with the
+      reagent bag stuck and open: the reagent bag takes the anchor.
+- [ ] `/bagw reset`: back to the bottom-right preset, the box stays ticked.
+
 ## Bag order (2026-12-01)
 
 `BagOrder.lua` is a new file, so a **full client restart** first. Goblin Things **disabled** for all but

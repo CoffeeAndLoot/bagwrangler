@@ -120,6 +120,49 @@ local function usingCombined()
     return ContainerFrameSettingsManager:IsUsingCombinedBags()
 end
 
+-- The anchored chain in combined mode: the combined bag, then the reagent bag if stuck, then the
+-- keyring if stuck and the reagent bag is in the chain.
+local function anchorChain()
+    local chain = { "combined" }
+    if sideOf("reagent") then
+        chain[2] = "reagent"
+        if sideOf("keyring") then chain[3] = "keyring" end
+    end
+    return chain
+end
+
+local function inAnchorChain(key)
+    if not db.anchorOn then return false end
+    for _, k in ipairs(anchorChain()) do
+        if k == key then return true end
+    end
+    return false
+end
+
+-- The first open chain bag sits on the anchor; each later open one sticks to the last open one,
+-- taking the side of the first closed slot between them (the chain closes ranks).
+-- Returns the keys it placed.
+local function placeAnchorChain(bags)
+    local placed = {}
+    local spot = ns.AnchorSpot(db)
+    local base, slotSide
+    for _, key in ipairs(anchorChain()) do
+        placed[key] = true
+        local frame = bags[key]
+        if frame then
+            if base then
+                stickTo(frame, base, slotSide or db[key .. "Side"])
+            else
+                ns.PlaceAtAnchor(frame, spot)
+            end
+            base, slotSide = frame, nil
+        elseif base and not slotSide then
+            slotSide = db[key .. "Side"]
+        end
+    end
+    return placed
+end
+
 -- Runs after Blizzard stacks the open bags from the bottom-right corner, each anchored to the last.
 local function afterAnchors()
     local bags, shown = shownBags()
@@ -146,9 +189,11 @@ local function afterAnchors()
         return
     end
 
+    local anchored = db.anchorOn and placeAnchorChain(bags) or {}
+
     for _, key in ipairs(ORDER) do
         local frame = bags[key]
-        if frame then
+        if frame and not anchored[key] then
             frame:SetClampedToScreen(true) -- a stuck side, or a spot saved elsewhere, can run off screen
             local side, base = sideOf(key), bags[STICKS_TO[key]]
             if side and base then
@@ -168,9 +213,15 @@ local function afterAnchors()
 end
 
 -- The bag a drag really moves: a stuck bag moves the one it is stuck to, down the whole chain.
+-- With the anchor on, a chain bag moves the chain's first open bag.
 local function dragRoot(frame)
     local bags = shownBags()
     local key = keyFor(frame)
+    if inAnchorChain(key) then
+        for _, k in ipairs(anchorChain()) do
+            if bags[k] then return bags[k] end
+        end
+    end
     while key and sideOf(key) and bags[STICKS_TO[key]] do
         key = STICKS_TO[key]
     end
@@ -202,7 +253,11 @@ local function onDragStop(frame)
     target:SetUserPlaced(false) -- ours to keep, not the client's layout cache
     if usingCombined() then
         local key = keyFor(target)
-        if key then remember(target, key) end
+        if inAnchorChain(key) then
+            db.anchor = ns.AnchorFromDrop(target) or db.anchor -- the chain's first open bag
+        elseif key then
+            remember(target, key)
+        end
     else
         ns.SeparateSave(db, target, ContainerFrameSettingsManager:GetBagsShown())
     end
@@ -276,7 +331,7 @@ SLASH_BAGWRANGLER1 = "/bagw"
 SlashCmdList.BAGWRANGLER = function(msg)
     local word = strtrim(msg or ""):lower()
     if word == "reset" then
-        db.combined, db.reagent, db.keyring, db.group = nil, nil, nil, nil
+        db.combined, db.reagent, db.keyring, db.group, db.anchor = nil, nil, nil, nil, nil
         db.bags = {}
         UpdateContainerFrameAnchors()
         print("|cffd4a017Bag Wrangler:|r bags back in their stock spots.")

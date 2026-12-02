@@ -140,6 +140,12 @@ local function fitBox(held)
     return lowest
 end
 
+-- With the anchor on, a stuck reagent bag takes the anchor when no group bag is open.
+local function anchoredAlone(db, held)
+    local sep = db.separate
+    return db.anchorOn and sep.layout == "grouped" and ns.SIDES[sep.reagentSide] ~= nil and not held[1]
+end
+
 -- The layout pass for separate bags. `corner` is Blizzard's first-bag anchor, read before pinning.
 function ns.SeparateLayout(db, shown, corner)
     local sep = db.separate
@@ -154,7 +160,9 @@ function ns.SeparateLayout(db, shown, corner)
     elseif held[1] then
         local first = held[1]
         first:SetClampedToScreen(true)
-        if db.group then
+        if db.anchorOn then
+            ns.PlaceAtAnchor(first, ns.AnchorSpot(db), groupPoint(sep))
+        elseif db.group then
             ns.place(first, db.group)
         elseif corner then
             first:ClearAllPoints()
@@ -172,7 +180,11 @@ function ns.SeparateLayout(db, shown, corner)
 
     if reagent and not reagentPlaced then
         reagent:SetClampedToScreen(true)
-        if db.reagent then ns.place(reagent, db.reagent) end
+        if anchoredAlone(db, held) then
+            ns.PlaceAtAnchor(reagent, ns.AnchorSpot(db)) -- no group bag open: it slides into the anchor
+        elseif db.reagent then
+            ns.place(reagent, db.reagent)
+        end
     end
     if keyring then
         keyring:SetClampedToScreen(true)
@@ -200,9 +212,17 @@ function ns.SeparateSave(db, target, shown)
     if id == Enum.BagIndex.Keyring then
         db.keyring = ns.spotOf(target) or db.keyring
     elseif ContainerFrame_IsReagentBag(id) then
-        db.reagent = ns.spotOf(target) or db.reagent
+        if anchoredAlone(db, sortBags(shown)) then
+            db.anchor = ns.AnchorFromDrop(target) or db.anchor
+        else
+            db.reagent = ns.spotOf(target) or db.reagent
+        end
     elseif db.separate.layout == "grouped" and sortBags(shown)[1] == target then
-        db.group = cornerSpot(target, groupPoint(db.separate)) or db.group
+        if db.anchorOn then
+            db.anchor = ns.AnchorFromDrop(target, groupPoint(db.separate)) or db.anchor
+        else
+            db.group = cornerSpot(target, groupPoint(db.separate)) or db.group
+        end
     else
         db.bags[id] = ns.spotOf(target) or db.bags[id]
     end
