@@ -40,8 +40,9 @@ separate bags, the backpack) any way you like and the other two close with it.
 
 **Bag bar**
 
-- **Hide bag slots** (on by default): only the backpack shows. The slots come back while you hold an
-  item, so you can still swap a bag in. The reagent bag slot has its own **Hide reagent bag slot** box.
+- **Hide bag slots** (on by default): only the backpack shows. The slots come back while you hold a bag
+  (or a quiver or ammo pouch), so you can still swap one in; moving any other item leaves the bar alone.
+  The reagent bag slot has its own **Hide reagent bag slot** box.
 
 Slash: `/bagw` opens the settings, `/bagw reset` puts every bag back in its stock spot, `/bagw probe`
 prints the bag mode and the bag order settings (include it in bug reports).

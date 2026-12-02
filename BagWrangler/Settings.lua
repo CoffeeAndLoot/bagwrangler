@@ -436,7 +436,8 @@ function ns.BuildSettings(db, on)
         "When you close the combined bag (with separate bags, the backpack), however you close it, the "
         .. "reagent bag and keyring close with it. Opening it does not open them.", function() end)
 
-    local slotTip = " It shows again while you hold an item, so you can still drop a new bag in."
+    local slotTip = " It shows again while you hold a bag (or a quiver or ammo pouch), so you can still drop it "
+        .. "in; moving any other item leaves the bar alone."
     dbCheck("alignRows", "Line up item rows",
         "The backpack's and combined bag's money bar makes them taller at the bottom. Bags beside them sit "
         .. "a little higher so every row of items lines up across them.", on.layout)

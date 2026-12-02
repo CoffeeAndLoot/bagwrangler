@@ -12,12 +12,21 @@ local SLOT_GROUPS = {
     hideReagentSlot = { "CharacterReagentBag0Slot" },
 }
 
--- Same cursor types Blizzard's MainMenuBarBagManager expands the bar for.
-local HOLDING_TYPES = {
-    [Enum.UICursorType.Item] = true,
-    [Enum.UICursorType.Merchant] = true,
-    [Enum.UICursorType.GuildBank] = true,
+-- Hidden bag slots show while the cursor holds something that goes in one: a bag, or (Forever being
+-- Classic data) a quiver or ammo pouch. Blizzard's own rule (MainMenuBarBagManager) expands the bar
+-- for any item, a vendor's or the guild bank's too; that made the bar jump at every item moved in
+-- the bags (a tester's report, 2026-12-02), so only these classes count.
+local BAG_CLASSES = {
+    [Enum.ItemClass.Container] = true,
+    [Enum.ItemClass.Quiver] = true,
 }
+
+local function holdingABag()
+    local infoType, itemID = GetCursorInfo()
+    if infoType ~= "item" or not itemID then return false end
+    local classID = select(6, C_Item.GetItemInfoInstant(itemID))
+    return BAG_CLASSES[classID] == true
+end
 
 -- The stick chain: the reagent bag can stick to the combined bag, the keyring to the reagent bag.
 -- Placed in this order, so a bag is always placed after the one it sticks to.
@@ -432,8 +441,7 @@ events:SetScript("OnEvent", function(_, event, ...)
     elseif event == "BAG_UPDATE_DELAYED" then
         ns.BagOrderApply(db, false)
     elseif event == "CURSOR_CHANGED" then
-        local _, newCursorType = ...
-        local now = HOLDING_TYPES[newCursorType] == true
+        local now = holdingABag()
         if now ~= holding then
             holding = now
             if db.hideBagSlots or db.hideReagentSlot then applyBagBar() end

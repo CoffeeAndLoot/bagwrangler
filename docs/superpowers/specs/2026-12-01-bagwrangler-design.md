@@ -114,6 +114,16 @@ the next one slides into the anchor. Approved as a **setting, off by default** (
   The keyring is never in the chain there. Independent: no anchor.
 - `/bagw reset` drops the spot (the setting stays).
 
+## Amendment 2026-12-02: slots show only for a bag
+
+A tester (via the owner's Discord) found the bar "reverting to its original look" whenever any item was
+picked up in the bags: the hidden slots followed Blizzard's expand rule, any item, vendor or guild bank
+cursor. Now they show only while `GetCursorInfo()` holds an item whose class
+(`C_Item.GetItemInfoInstant`, 6th return) is `Enum.ItemClass.Container` or `Quiver` (Forever is Classic
+data: quivers and ammo pouches go in bag slots). No setting: an off switch would only choose the worse
+behaviour. Dropped: dragging straight from a vendor or guild bank no longer shows the slots (buy it,
+then pick it up from the bags).
+
 ## Amendment 2026-12-01: closing the bag closes the rest (a setting)
 
 A user's ask, relayed by the owner: closing the bag closes the reagent bag and keyring too. In source,

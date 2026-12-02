@@ -157,7 +157,11 @@ the last two lines.
       where the bags were. (2026-12-01)
 - [ ] Untick Hide reagent bag slot: the reagent slot shows right next to the backpack, the four bags
       stay hidden, no gap. Tick it again: gone.
-- [ ] Pick up any item: the bag slots reappear; drop or place it: they hide again.
+- [-] Pick up any item: the bag slots reappear; drop or place it: they hide again. (Replaced 2026-12-02:
+      a tester found the bar jumping at every item moved, so only a bag shows the slots now.)
+- [ ] Pick up a potion, cloth or a piece of gear from your bags: the bar stays as it is.
+- [ ] Pick up a bag (and, if you have one, a quiver or ammo pouch): the hidden slots show; put it
+      down: they hide again. Drop it onto a slot: it equips.
 - [ ] Equip a new bag by dragging it onto a slot while they show.
 - [ ] Unticking a Hide box shows those slots at once, ticking hides them again, no `/reload`.
 - [ ] Bag keybinds (backpack, reagent bag, open all bags) still work with the slots hidden.
