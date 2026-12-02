@@ -1,3 +1,7 @@
 .remember/
 .superpowers/
+
+# Release build products (made on CI)
 *.zip
+BagWrangler/LICENSE.txt
+CHANGELOG.md
