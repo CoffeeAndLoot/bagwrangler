@@ -5,10 +5,10 @@
 
 local ADDON = ...
 
--- Hidden by the setting; the backpack and the keyring (no keybind in Forever) always stay.
-local SLOT_NAMES = {
-    "CharacterBag0Slot", "CharacterBag1Slot", "CharacterBag2Slot", "CharacterBag3Slot",
-    "CharacterReagentBag0Slot",
+-- Bag bar buttons each setting hides; the backpack and the keyring (no keybind in Forever) always stay.
+local SLOT_GROUPS = {
+    hideBagSlots = { "CharacterBag0Slot", "CharacterBag1Slot", "CharacterBag2Slot", "CharacterBag3Slot" },
+    hideReagentSlot = { "CharacterReagentBag0Slot" },
 }
 
 -- Same cursor types Blizzard's MainMenuBarBagManager expands the bar for.
@@ -153,7 +153,7 @@ end
 -- Blizzard's Layout sizes the bar for every button, shown or not; trim it to the shown ones.
 -- Hooked on SetSize, not Layout: Blizzard's own callbacks hold the unhooked Layout function.
 local function afterBarSetSize(bar)
-    if not db.hideBagSlots or holding then return end
+    if holding or not (db.hideBagSlots or db.hideReagentSlot) then return end
     if bar:IsHorizontal() then
         bar:SetWidth(shownLength(bar))
     else
@@ -167,10 +167,12 @@ local function applyBagBar()
         pendingAfterCombat = true
         return
     end
-    local hide = db.hideBagSlots and not holding
-    for _, name in ipairs(SLOT_NAMES) do
-        local button = _G[name]
-        if button then button:SetShown(not hide) end
+    for key, names in pairs(SLOT_GROUPS) do
+        local hide = db[key] and not holding
+        for _, name in ipairs(names) do
+            local button = _G[name]
+            if button then button:SetShown(not hide) end
+        end
     end
     BagsBar:Layout()
 end
@@ -181,12 +183,16 @@ local category
 
 local function registerSettings()
     category = Settings.RegisterVerticalLayoutCategory("Bag Wrangler")
-    local setting = Settings.RegisterAddOnSetting(category, "BagWrangler_HideBagSlots", "hideBagSlots",
-        db, Settings.VarType.Boolean, "Hide bag slots", true)
-    setting:SetValueChangedCallback(applyBagBar)
-    Settings.CreateCheckbox(category, setting,
-        "Hide the four bag slots and the reagent bag slot on the bag bar; the backpack stays. "
-        .. "They show again while you hold an item, so you can still drop a new bag in.")
+
+    local function hideCheckbox(key, label, tooltip)
+        local setting = Settings.RegisterAddOnSetting(category, "BagWrangler_" .. key, key,
+            db, Settings.VarType.Boolean, label, true)
+        setting:SetValueChangedCallback(applyBagBar)
+        Settings.CreateCheckbox(category, setting, tooltip
+            .. " It shows again while you hold an item, so you can still drop a new bag in.")
+    end
+    hideCheckbox("hideBagSlots", "Hide bag slots", "Hide the four bag slots on the bag bar; the backpack stays.")
+    hideCheckbox("hideReagentSlot", "Hide reagent bag slot", "Hide the reagent bag slot on the bag bar.")
 
     local side = Settings.RegisterAddOnSetting(category, "BagWrangler_ReagentSide", "reagentSide",
         db, Settings.VarType.String, "Reagent bag", "free")
@@ -229,6 +235,7 @@ events:SetScript("OnEvent", function(_, event, ...)
         BagWranglerDB = BagWranglerDB or {}
         db = BagWranglerDB
         if db.hideBagSlots == nil then db.hideBagSlots = true end
+        if db.hideReagentSlot == nil then db.hideReagentSlot = true end
         if db.reagentSide == nil then db.reagentSide = "free" end
 
         registerSettings()
@@ -248,7 +255,7 @@ events:SetScript("OnEvent", function(_, event, ...)
         local now = HOLDING_TYPES[newCursorType] == true
         if now ~= holding then
             holding = now
-            if db.hideBagSlots then applyBagBar() end
+            if db.hideBagSlots or db.hideReagentSlot then applyBagBar() end
         end
     elseif event == "PLAYER_REGEN_ENABLED" and pendingAfterCombat then
         pendingAfterCombat = false

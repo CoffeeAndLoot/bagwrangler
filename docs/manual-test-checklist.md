@@ -34,6 +34,8 @@ In-game checks only the owner can run. Tick what you saw; `[-]` is skipped by ch
 
 - [ ] Hide bag slots on (default): only the backpack (and keyring, if Forever shows one) is on the bar,
       with no empty frame where the bags were.
+- [ ] Untick Hide reagent bag slot: the reagent slot shows right next to the backpack, the four bags
+      stay hidden, no gap. Tick it again: gone.
 - [ ] Pick up any item: the bag slots reappear; drop or place it: they hide again.
 - [ ] Equip a new bag by dragging it onto a slot while they show.
 - [ ] `/bagw` opens Options > AddOns > Bag Wrangler; unticking the box shows the stock bar at once,

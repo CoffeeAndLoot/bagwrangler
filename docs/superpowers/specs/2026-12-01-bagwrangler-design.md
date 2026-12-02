@@ -49,6 +49,12 @@ Also learned in game: the title bar is covered by an invisible `ContainerFramePo
 button that sends mouse-down to the bag settings menu, so the drag handle is that button; a drag
 closes the menu its mouse-down opened.
 
+## Amendment 2026-12-01: reagent slot on its own box
+
+The owner wanted the reagent bag slot back on the bar without the four bags. **Hide bag slots** now
+covers `CharacterBag0Slot`..`CharacterBag3Slot` only; **Hide reagent bag slot** (`hideReagentSlot`,
+default on, so nothing changed for an existing install) covers `CharacterReagentBag0Slot`.
+
 ## Approaches considered
 
 1. Standalone addon (chosen; the owner asked for a new addon).
