@@ -64,13 +64,21 @@ local function afterAnchors()
     end
 end
 
+local moving = {}
+
 local function onDragStart(frame)
-    if keyFor(frame) and not blocked(frame) then frame:StartMoving() end
+    if not keyFor(frame) or blocked(frame) then return end
+    -- The title bar's mouse-down opened the bag settings menu; a drag is not a click.
+    local menuButton = frame.PortraitButton
+    if menuButton and menuButton:IsMenuOpen() then menuButton:CloseMenu() end
+    moving[frame] = true
+    frame:StartMoving()
 end
 
 local function onDragStop(frame)
     local key = keyFor(frame)
-    if not key then return end
+    if not (key and moving[frame]) then return end
+    moving[frame] = nil
     frame:StopMovingOrSizing()
     frame:SetUserPlaced(false) -- ours to keep, not the client's layout cache
     local s = frame:GetEffectiveScale()
@@ -78,11 +86,21 @@ local function onDragStop(frame)
     place(frame, db[key])
 end
 
+-- An invisible button (ContainerFramePortraitButtonRouterTemplate) covers the whole title bar and
+-- forwards mouse-down to the portrait's menu, so the title bar is the drag handle, not the frame.
+local function titleBarOf(frame)
+    for _, child in ipairs({ frame:GetChildren() }) do
+        if child.routeToSibling == "PortraitButton" then return child end
+    end
+end
+
 local function hookDrag(frame)
-    frame:SetMovable(true)
-    frame:RegisterForDrag("LeftButton")
-    frame:HookScript("OnDragStart", onDragStart)
-    frame:HookScript("OnDragStop", onDragStop)
+    local handles = { frame, titleBarOf(frame) }
+    for _, handle in ipairs(handles) do
+        handle:RegisterForDrag("LeftButton")
+        handle:HookScript("OnDragStart", function() onDragStart(frame) end)
+        handle:HookScript("OnDragStop", function() onDragStop(frame) end)
+    end
 end
 
 -- Bag bar ----------------------------------------------------------------------

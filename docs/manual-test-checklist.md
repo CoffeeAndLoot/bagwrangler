@@ -9,7 +9,9 @@ In-game checks only the owner can run. Tick what you saw; `[-]` is skipped by ch
 
 ## Combined bag
 
-- [ ] With combined bags on, drag the bag by its border or title: it follows the mouse and stays.
+- [ ] With combined bags on, drag the bag by its title bar: it follows the mouse and stays, and the bag
+      settings menu does not stay open after the drag.
+- [ ] A plain click (no drag) on the title bar still opens the bag settings menu.
 - [ ] Close and reopen it (keybind): it opens where you left it. Same after `/reload` and relog.
 - [ ] Open the bank: the bags may shrink, but the combined bag stays in its spot, not off-screen.
 - [ ] Dragging an item in the bag still moves the item, not the window.
