@@ -119,8 +119,9 @@ A `/reload` is enough (no new file). Off by default.
 
 - [ ] Off: close the combined bag with the backpack button on the bag bar: the reagent bag and keyring
       stay open (as before).
-- [ ] Tick it, open the combined bag, reagent bag and keyring; close the combined bag with the backpack
+- [x] Tick it, open the combined bag, reagent bag and keyring; close the combined bag with the backpack
       button: all three close. Same with the backpack keybind, and with the bag's X.
+      (2026-12-01, the owner: "works".)
 - [ ] With it ticked, open the reagent bag alone (its slot or keybind): it opens; the combined bag
       does not open with it, nor close it.
 - [ ] Separate bags: close the backpack (its button, keybind or X): the reagent bag and keyring close
