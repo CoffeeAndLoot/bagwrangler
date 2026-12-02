@@ -32,9 +32,14 @@ local function isReagent(frame)
     return frame.GetBagID and ContainerFrame_IsReagentBag(frame:GetBagID())
 end
 
+local function isKeyring(frame)
+    return frame.GetBagID and frame:GetBagID() == Enum.BagIndex.Keyring
+end
+
 local function keyFor(frame)
     if frame == ContainerFrameCombinedBags then return "combined" end
     if isReagent(frame) then return "reagent" end
+    if isKeyring(frame) then return "keyring" end
 end
 
 -- Where a stuck reagent bag sits against the combined bag: its point, the combined bag's point, x, y.
@@ -57,21 +62,59 @@ local function place(frame, pos)
     frame:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", pos.x / s, pos.y / s)
 end
 
-local function remember(frame, key)
+local function spotOf(frame)
     local s = frame:GetEffectiveScale()
     local left, bottom = frame:GetLeft(), frame:GetBottom()
-    if left and bottom then db[key] = { x = left * s, y = bottom * s } end
+    if left and bottom then return { x = left * s, y = bottom * s } end
+end
+
+local function remember(frame, key)
+    db[key] = spotOf(frame) or db[key]
+end
+
+-- The keyring keeps its own spot and is never part of the combined and reagent pair. Blizzard puts
+-- it in a new column left of the combined bag, where a stuck-left reagent bag would cover it.
+-- Never dragged, it takes the corner the moved combined bag left (`corner`).
+local function placeKeyring(keyring, corner, shown)
+    if blocked(keyring) then return end
+    -- A bag Blizzard stacked on top of the keyring stays put when the keyring moves.
+    for _, frame in ipairs(shown) do
+        if frame ~= keyring and select(2, frame:GetPoint(1)) == keyring then
+            local pos = spotOf(frame)
+            if pos and not blocked(frame) then place(frame, pos) end
+        end
+    end
+    if db.keyring then
+        place(keyring, db.keyring)
+    elseif corner then
+        keyring:ClearAllPoints()
+        keyring:SetPoint(unpack(corner))
+    else
+        -- Pin it where Blizzard put it, so it does not ride along with a bag it was stacked on.
+        local pos = spotOf(keyring)
+        if pos then place(keyring, pos) end
+    end
 end
 
 -- Runs after Blizzard stacks the open bags from the bottom-right corner.
 local function afterAnchors()
     local combined = ContainerFrameCombinedBags
-    local reagent
-    for _, frame in ipairs(ContainerFrameSettingsManager:GetBagsShown()) do
+    local shown = ContainerFrameSettingsManager:GetBagsShown()
+    local reagent, keyring
+    for _, frame in ipairs(shown) do
         if isReagent(frame) then reagent = frame end
+        if isKeyring(frame) then keyring = frame end
     end
 
-    if reagent then reagent:SetClampedToScreen(true) end -- a stuck side can run off the screen's edge
+    -- Blizzard's corner, read before the combined bag leaves it.
+    local corner = db.combined and combined:IsShown() and { combined:GetPoint(1) } or nil
+
+    -- Clamped: a stuck side, or a spot saved at another resolution, can run off the screen's edge.
+    if reagent then reagent:SetClampedToScreen(true) end
+    if keyring then
+        keyring:SetClampedToScreen(true)
+        placeKeyring(keyring, corner, shown)
+    end
 
     local side = stuckSide()
     if side and reagent and combined:IsShown() then
@@ -88,7 +131,7 @@ local function afterAnchors()
         -- Cut the reagent bag loose: it takes the corner the combined bag just left.
         if reagent and not db.reagent and not blocked(reagent) then
             reagent:ClearAllPoints()
-            reagent:SetPoint(combined:GetPoint(1))
+            reagent:SetPoint(unpack(corner))
         end
         place(combined, db.combined)
     end
@@ -221,7 +264,7 @@ end
 SLASH_BAGWRANGLER1 = "/bagw"
 SlashCmdList.BAGWRANGLER = function(msg)
     if strtrim(msg or ""):lower() == "reset" then
-        db.combined, db.reagent = nil, nil
+        db.combined, db.reagent, db.keyring = nil, nil, nil
         UpdateContainerFrameAnchors()
         print("|cffd4a017Bag Wrangler:|r bags back in their stock spots.")
     else

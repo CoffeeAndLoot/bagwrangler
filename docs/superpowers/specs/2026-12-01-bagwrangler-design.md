@@ -49,6 +49,17 @@ Also learned in game: the title bar is covered by an invisible `ContainerFramePo
 button that sends mouse-down to the bag settings menu, so the drag handle is that button; a drag
 closes the menu its mouse-down opened.
 
+## Amendment 2026-12-01: the keyring window
+
+Seen in game: the keyring window seemed gone. Read from source, not yet confirmed in game: Blizzard
+stacks it in a new column left of the combined bag, the very spot a stuck-left reagent bag takes, so
+the reagent bag covers it. The owner asked for it to move on its own, saved apart, and never to be
+carried by the combined and reagent bags. So it is a third key, `keyring` (bag ID
+`Enum.BagIndex.Keyring`): its own drag and saved spot, clamped to the screen. Never dragged, it takes
+the corner the moved combined bag left, or is pinned where Blizzard put it. A bag Blizzard stacked on
+top of it is pinned in place first, so moving the keyring carries nothing. `/bagw reset` clears it too.
+Known overlap, accepted: a Free reagent bag that was never dragged also takes that corner.
+
 ## Amendment 2026-12-01: a stuck reagent bag opened alone
 
 Seen in game: stuck, the reagent bag opened from its own slot (combined bag closed) landed in

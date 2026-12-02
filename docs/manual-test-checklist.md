@@ -33,6 +33,16 @@ In-game checks only the owner can run. Tick what you saw; `[-]` is skipped by ch
       combined bag and after a `/reload`.
 - [ ] Back to Free: the reagent bag returns to its own dragged spot (or the corner if it never had one).
 
+## Keyring
+
+- [ ] Combined bag moved, reagent bag Stuck left, click the keyring button: the keyring window shows in
+      the bottom-right corner, not hidden behind the reagent bag.
+- [ ] Drag the keyring window by its title bar: only it moves; the combined and reagent bags stay put.
+- [ ] Drag the combined bag (or a stuck reagent bag): the keyring window does not move.
+- [ ] Close and reopen the keyring (alone, and with all bags open): it opens at its own spot, also
+      after `/reload`.
+- [ ] `/bagw reset` puts it back with the others.
+
 ## Bag bar
 
 - [ ] Hide bag slots on (default): only the backpack (and keyring, if Forever shows one) is on the bar,
