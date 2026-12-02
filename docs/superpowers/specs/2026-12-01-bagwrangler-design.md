@@ -1,0 +1,42 @@
+# Bag Wrangler design (2026-12-01)
+
+WoW Forever addon (interface 16001, game type `camelot`). Built from the owner's ask: move the combined
+bag, keep the reagent bag separate, hide the bag bar's bags (not the backpack) since keybinds open them.
+
+## Goals
+
+- Drag the combined bag anywhere; it stays there (account-wide, `BagWranglerDB`).
+- The reagent bag is not towed by the combined bag. Once the combined bag is moved, the reagent bag
+  takes the corner spot the combined bag left; it can be dragged to its own saved spot too.
+- One checkbox in Options > AddOns > Bag Wrangler: **Hide bag slots** (default on). Hides
+  `CharacterBag0Slot`..`CharacterBag3Slot` and `CharacterReagentBag0Slot`; the backpack and keyring stay.
+  The slots show again while the cursor holds an item (Blizzard's own expand rule), so a bag can still be
+  swapped in. The bar is trimmed to the shown buttons. Off means the stock bar. No `/reload`.
+- `/bagw` opens the settings; `/bagw reset` drops both saved spots. (`/bw` is BigWigs'.)
+
+## Non-goals
+
+Retail, an options window of our own, libraries, per-character positions, bank frames.
+
+## How (verified in `D:\wow-api\1.60.1.70862`, not yet in game)
+
+- `UpdateContainerFrameAnchors` (global, `Mainline\ContainerFrame.lua:1380`) re-stacks every shown bag
+  from the bottom-right on each open and resize, anchoring the reagent bag to the combined bag's left.
+  A `hooksecurefunc` post-hook re-places our frames. Positions are saved in screen pixels
+  (`GetLeft() * GetEffectiveScale()`) because Blizzard rescales bags (smaller while the bank is open).
+- Container frames are reused for any bag ID, so every `ContainerFrameContainer.ContainerFrames` frame
+  gets the drag hooks, which act only while it holds the reagent bag (`ContainerFrame_IsReagentBag`).
+- Forever's `BagsBar` has `hideExpandToggle = true`, so the `expandBagBar` CVar does nothing there.
+  The addon hides the slot buttons and calls `BagsBar:Layout()`, which anchors only shown buttons.
+  Layout sizes the bar for all buttons; a `SetSize` post-hook trims it (Blizzard's callbacks hold the
+  unhooked `Layout`, so hooking `Layout` would miss them).
+- Keybinds (`Bindings_Camelot.xml`) call `ToggleBackpack`, `ToggleBag(5)`, `ToggleAllBags`, never the
+  buttons, so hidden slots do not break them. The keyring has no keybind, so it is never hidden.
+- Defensive: nothing is moved or shown on a protected frame in combat; the bag bar change waits for
+  `PLAYER_REGEN_ENABLED`.
+
+## Approaches considered
+
+1. Standalone addon (chosen; the owner asked for a new addon).
+2. A switch on GoblinThings' Loot tab: one fewer addon, but tied to its release pipeline.
+3. The `expandBagBar` CVar: dead on Forever (see above).
