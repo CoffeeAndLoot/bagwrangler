@@ -63,6 +63,25 @@ declined); saving a layout per mode beyond what is listed.
 - Untested facts to check in game first: that `UpdateContainerFrameAnchors` runs on every open, close and
   resize in separate mode, and that `USE_COMBINED_BAGS_CHANGED` reaches an addon frame.
 
+## Amendment 2026-12-01: as built
+
+- Both untested facts were checked in source (not yet in game): `ContainerFrame_GenerateFrame`,
+  `ContainerFrame_OnHide` and `DISPLAY_SIZE_CHANGED` all call `UpdateContainerFrameAnchors`, and
+  `USE_COMBINED_BAGS_CHANGED` is a documented game event (`ContainerDocumentation.lua`, payload
+  `useCombinedBags`). The addon re-runs the layout and redraws its page one frame after it.
+- **Stack is copied, not kept**: Blizzard sometimes anchors a bag on top of the reagent bag, so keeping
+  its anchors would drag that bag along when the reagent bag moves aside. `LAY.stack` redoes Blizzard's
+  rule (up from the first bag, a new column to the left when the next bag would pass the screen's top).
+- **The group box** cannot pin each edge to a different bag: in WoW a `LEFT` point also fixes the
+  vertical centre, so four single-edge anchors fight. It is anchored to the group's first bag with
+  offsets measured that pass; every other bag is chained to the first, so the group moves rigidly and
+  the box (and a sticky reagent bag) follow live.
+- The group's saved spot is the first bag's corner the pattern grows from (`groupPoint`), stored with
+  its point, so a group growing right or down keeps its corner when dropped.
+- Code: `Separate.lua` (layout, drag root, save), called from `BagWrangler.lua`; the page draws the
+  separate picker in `Settings.lua` (pattern as buttons with a live drawing of the five bags, not as
+  separate thumbnails, to keep the page short).
+
 ## Approaches considered
 
 1. **Hook Blizzard's layout pass** (chosen): the same machinery as combined mode; Stack keeps Blizzard's

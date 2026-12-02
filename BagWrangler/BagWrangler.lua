@@ -67,10 +67,11 @@ local function shownBags()
     return bags, shown
 end
 
+-- A saved spot is a corner in screen pixels: `point` (bottom-left unless given) at x, y.
 local function place(frame, pos)
     local s = frame:GetEffectiveScale()
     frame:ClearAllPoints()
-    frame:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", pos.x / s, pos.y / s)
+    frame:SetPoint(pos.point or "BOTTOMLEFT", UIParent, "BOTTOMLEFT", pos.x / s, pos.y / s)
 end
 
 local function spotOf(frame)
@@ -83,20 +84,38 @@ local function remember(frame, key)
     db[key] = spotOf(frame) or db[key]
 end
 
+-- Shared with Separate.lua.
+ns.GAP, ns.SIDES, ns.place, ns.spotOf = GAP, SIDES, place, spotOf
+
+local function usingCombined()
+    return ContainerFrameSettingsManager:IsUsingCombinedBags()
+end
+
 -- Runs after Blizzard stacks the open bags from the bottom-right corner, each anchored to the last.
 local function afterAnchors()
     local bags, shown = shownBags()
     for _, frame in ipairs(shown) do
         if blocked(frame) then return end
     end
+    local combinedMode = usingCombined()
 
-    -- Blizzard's corner, read before the combined bag leaves it.
-    local corner = db.combined and bags.combined and { bags.combined:GetPoint(1) } or nil
+    -- Blizzard's corner, read before the first bag leaves it.
+    local corner
+    if combinedMode then
+        corner = db.combined and bags.combined and { bags.combined:GetPoint(1) } or nil
+    else
+        corner = shown[1] and { shown[1]:GetPoint(1) } or nil
+    end
 
     -- Pin every open bag where Blizzard put it, so moving one never carries another along.
     local spots = {}
     for _, frame in ipairs(shown) do spots[frame] = spotOf(frame) end
     for frame, pos in pairs(spots) do place(frame, pos) end
+
+    if not combinedMode then
+        ns.SeparateLayout(db, shown, corner)
+        return
+    end
 
     for _, key in ipairs(ORDER) do
         local frame = bags[key]
@@ -133,7 +152,12 @@ end
 local moving = {}
 
 local function onDragStart(frame)
-    local target = dragRoot(frame)
+    local target
+    if usingCombined() then
+        target = dragRoot(frame)
+    else
+        target = ns.SeparateDragRoot(db, frame, ContainerFrameSettingsManager:GetBagsShown())
+    end
     if not target or blocked(target) then return end
     -- The title bar's mouse-down opened the bag settings menu; a drag is not a click.
     local menuButton = frame.PortraitButton
@@ -148,8 +172,12 @@ local function onDragStop(frame)
     moving[frame] = nil
     target:StopMovingOrSizing()
     target:SetUserPlaced(false) -- ours to keep, not the client's layout cache
-    local key = keyFor(target)
-    if key then remember(target, key) end
+    if usingCombined() then
+        local key = keyFor(target)
+        if key then remember(target, key) end
+    else
+        ns.SeparateSave(db, target, ContainerFrameSettingsManager:GetBagsShown())
+    end
     -- Re-run the layout so bags stuck to this one record their new spots too.
     UpdateContainerFrameAnchors()
 end
@@ -214,12 +242,13 @@ end
 
 -- Slash ---------------------------------------------------------------------------------
 
-local category
+local category, refreshSettings
 
 SLASH_BAGWRANGLER1 = "/bagw"
 SlashCmdList.BAGWRANGLER = function(msg)
     if strtrim(msg or ""):lower() == "reset" then
-        db.combined, db.reagent, db.keyring = nil, nil, nil
+        db.combined, db.reagent, db.keyring, db.group = nil, nil, nil, nil
+        db.bags = {}
         UpdateContainerFrameAnchors()
         print("|cffd4a017Bag Wrangler:|r bags back in their stock spots.")
     else
@@ -234,6 +263,12 @@ events:RegisterEvent("ADDON_LOADED")
 events:RegisterEvent("PLAYER_ENTERING_WORLD")
 events:RegisterEvent("CURSOR_CHANGED")
 events:RegisterEvent("PLAYER_REGEN_ENABLED")
+events:RegisterEvent("USE_COMBINED_BAGS_CHANGED")
+
+-- Separate-mode defaults: Blizzard's own stack, so nothing moves until the player picks something.
+local SEPARATE_DEFAULTS = {
+    layout = "grouped", pattern = "stack", hGrow = "left", vGrow = "up", gridWidth = 3, reagentSide = "left",
+}
 
 events:SetScript("OnEvent", function(_, event, ...)
     if event == "ADDON_LOADED" then
@@ -244,10 +279,16 @@ events:SetScript("OnEvent", function(_, event, ...)
         if db.hideReagentSlot == nil then db.hideReagentSlot = true end
         db.reagentSide = db.reagentSide or "free"
         db.keyringSide = db.keyringSide or "free"
+        db.separate = db.separate or {}
+        for key, value in pairs(SEPARATE_DEFAULTS) do
+            if db.separate[key] == nil then db.separate[key] = value end
+        end
+        db.bags = db.bags or {}
 
-        category = ns.BuildSettings(db, {
+        category, refreshSettings = ns.BuildSettings(db, {
             bar = applyBagBar,
             layout = function() UpdateContainerFrameAnchors() end,
+            combined = usingCombined,
         })
         hooksecurefunc("UpdateContainerFrameAnchors", afterAnchors)
         hookDrag(ContainerFrameCombinedBags)
@@ -270,5 +311,11 @@ events:SetScript("OnEvent", function(_, event, ...)
     elseif event == "PLAYER_REGEN_ENABLED" and pendingAfterCombat then
         pendingAfterCombat = false
         applyBagBar()
+    elseif event == "USE_COMBINED_BAGS_CHANGED" then
+        -- Blizzard reopens the bags in the new mode on the same event; lay them out once it has.
+        C_Timer.After(0, function()
+            UpdateContainerFrameAnchors()
+            refreshSettings()
+        end)
     end
 end)

@@ -3,9 +3,10 @@
 # Bag Wrangler
 
 WoW Forever addon (interface 16001, game type `camelot`): drag the combined bag, stick or free the
-reagent bag and keyring, hide the bag bar's slots. The design and its dated amendments:
-`docs/superpowers/specs/2026-12-01-bagwrangler-design.md`. In-game checks:
-`docs/manual-test-checklist.md`.
+reagent bag and keyring, lay out separate bags as a group or each alone, hide the bag bar's slots.
+Designs and their dated amendments: `docs/superpowers/specs/2026-12-01-bagwrangler-design.md`
+(combined bags, bag bar, picker page) and `docs/superpowers/specs/2026-12-01-separate-bags-design.md`
+(separate bags). In-game checks: `docs/manual-test-checklist.md`.
 
 ## Rules
 
@@ -13,8 +14,9 @@ reagent bag and keyring, hide the bag bar's slots. The design and its dated amen
   never the authority. Never guess an API, event or template name.
 - "Verified in source" is not "verified in game". Only the owner runs the client; every UI or
   behaviour change adds a checklist entry, ticked only for what the owner saw.
-- `BagWrangler.lua` owns every bag and bag bar change; `Settings.lua` is the options page and only
-  writes `db` and calls back. No libraries.
+- `BagWrangler.lua` owns every bag and bag bar change and the combined-bags layout; `Separate.lua` is
+  the separate-bags layout, called from it; `Settings.lua` is the options page and only writes `db` and
+  calls back. No libraries.
 - Adding a file to the TOC needs a full client restart, not `/reload`. Say so.
 - Calendar versions (`2026.12.01`, `.2` for a second that day), written only in the TOC.
 - Commit after each change: `Area: plain sentence`. Push only when the owner asks. CI runs a Lua 5.1

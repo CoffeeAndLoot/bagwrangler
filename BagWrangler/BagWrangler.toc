@@ -7,4 +7,5 @@
 ## SavedVariables: BagWranglerDB
 
 BagWrangler.lua
+Separate.lua
 Settings.lua

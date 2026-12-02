@@ -1,14 +1,27 @@
 # Bag Wrangler
 
-A small WoW Forever addon:
+A small WoW Forever addon. It works with combined bags and with separate bags, and its page in
+Options > AddOns > Bag Wrangler shows the choices for the one you use.
+
+**Combined bags**
 
 - **Drag the combined bag** anywhere; it stays put.
-- **Stick the reagent bag and keyring** where you like, on a little drawing of your bags in Options >
-  AddOns > Bag Wrangler: the reagent bag to any side of the combined bag, the keyring to any side of the
-  reagent bag, or either one **Free** to drag on its own. A stuck bag drags its whole group.
-- **Hide bag slots** on the bag bar (on by default): only the backpack shows. The slots come back while
-  you hold an item, so you can still swap a bag in. The reagent bag slot has its own **Hide reagent bag
-  slot** box (also on by default).
+- **Stick the reagent bag and keyring** where you like on a little drawing of your bags: the reagent
+  bag to any side of the combined bag, the keyring to any side of the reagent bag, or either one
+  **Free** to drag on its own. A stuck bag drags its whole group.
+
+**Separate bags**
+
+- **Grouped**: drag any bag and they all move, laid out as a **Stack** (Blizzard's own), a **Column**,
+  a **Row** or a **Grid** 2-5 wide, each growing the way you pick.
+- **Independent**: every bag drags on its own and keeps its own spot.
+- **Reagent bag**: stuck to any side of the whole group, or Free.
+- **Keyring**: always drags on its own.
+
+**Bag bar**
+
+- **Hide bag slots** (on by default): only the backpack shows. The slots come back while you hold an
+  item, so you can still swap a bag in. The reagent bag slot has its own **Hide reagent bag slot** box.
 
 Slash: `/bagw` opens the settings, `/bagw reset` puts every bag back in its stock spot.
 

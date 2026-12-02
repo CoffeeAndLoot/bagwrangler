@@ -1,27 +1,23 @@
--- Bag Wrangler's page in Options > AddOns: a small drawing of the bags to pick where the reagent bag
--- and keyring stick, and the bag bar checkboxes. A canvas category (Blizzard_ImplementationReadme.lua):
+-- Bag Wrangler's page in Options > AddOns: a small drawing of the bags for the mode in use (combined or
+-- separate bags), and the bag bar checkboxes. A canvas category (Blizzard_ImplementationReadme.lua):
 -- plain frames and colour textures, no art files. It only writes `db` and calls back into the core.
 
 local _, ns = ...
 
--- The drawing, in scene coordinates (x right, y down from the top-left). Not to scale with real bags.
-local SCENE_W, SCENE_H = 560, 370
-local GAP = 8
-local COMBINED = { x = 215, y = 140, w = 130, h = 100 }
-local REAGENT = { w = 70, h = 70 }
-local KEYRING = { w = 50, h = 36 }
-local FREE_REAGENT = { x = 430, y = 60 }
-local FREE_KEYRING = { x = 20, y = 20 }
+local WIDTH = 560
+local GAP = 8 -- between boxes in a drawing
 local SIDE_NAMES = { "left", "right", "above", "below" }
 local OPPOSITE = { left = "right", right = "left", above = "below", below = "above" }
 
 -- Brown, gold and white, after the game's own bag windows.
 local LOOK = {
-    combined = { fill = { 0.22, 0.15, 0.09 }, edge = { 0.80, 0.62, 0.25 } },
+    bag      = { fill = { 0.22, 0.15, 0.09 }, edge = { 0.80, 0.62, 0.25 } },
     reagent  = { fill = { 0.13, 0.24, 0.12 }, edge = { 0.45, 0.75, 0.35 } },
     keyring  = { fill = { 0.12, 0.17, 0.30 }, edge = { 0.45, 0.60, 0.90 } },
     ghost    = { fill = { 1, 1, 1, 0.04 }, edge = { 1, 1, 1, 0.25 }, hover = { 1, 1, 1, 0.14 } },
 }
+
+-- Drawing helpers --------------------------------------------------------------------
 
 -- Top-left of a w x h box stuck on `side` of box b; mirrors the core's anchors (scene y runs down).
 local function stick(b, w, h, side)
@@ -50,7 +46,6 @@ local function box(parent, w, h, look, text, font)
     end
     f.label = f:CreateFontString(nil, "ARTWORK", font or "GameFontHighlightSmall")
     f.label:SetPoint("CENTER")
-    f.label:SetWidth(w - 4)
     f.label:SetText(text)
     return f
 end
@@ -68,37 +63,309 @@ local function moveTo(f, x, y)
     f:SetPoint("TOPLEFT", f:GetParent(), "TOPLEFT", x, -y)
 end
 
-local function tooltip(f, text)
-    f:SetScript("OnEnter", function()
-        GameTooltip:SetOwner(f, "ANCHOR_RIGHT")
-        GameTooltip:SetText(text, 1, 1, 1, 1, true)
-        GameTooltip:Show()
-    end)
-    f:SetScript("OnLeave", function() GameTooltip:Hide() end)
+local function sized(f, w, h)
+    f:SetSize(w, h)
+    return f
 end
 
--- Builds and registers the page; returns its category. `on.layout` re-places the open bags,
--- `on.bar` re-applies the bag bar.
+local function scene(parent, h)
+    local s = CreateFrame("Frame", nil, parent)
+    s:SetSize(WIDTH, h)
+    local bg = s:CreateTexture(nil, "BACKGROUND")
+    bg:SetAllPoints()
+    bg:SetColorTexture(0, 0, 0, 0.3)
+    return s
+end
+
+local function text(parent, font, value)
+    local fs = parent:CreateFontString(nil, "ARTWORK", font)
+    fs:SetJustifyH("LEFT")
+    fs:SetText(value or "")
+    return fs
+end
+
+-- "<label>  [a] [b] ..." with the chosen one lit. `choices` is a list of { value, text }.
+local function choiceRow(parent, label, choices, onPick, buttonWidth)
+    local row = CreateFrame("Frame", nil, parent)
+    row:SetSize(WIDTH, 22)
+    local name = text(row, "GameFontNormal", label)
+    name:SetPoint("LEFT")
+    name:SetWidth(100)
+    row.buttons = {}
+    local prev = name
+    for _, c in ipairs(choices) do
+        local b = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
+        b:SetSize(buttonWidth or 80, 22)
+        b:SetText(c[2])
+        b:SetPoint("LEFT", prev, "RIGHT", 4, 0)
+        b:SetScript("OnClick", function() onPick(c[1]) end)
+        row.buttons[c[1]] = b
+        prev = b
+    end
+    row.state = text(row, "GameFontHighlightSmall")
+    row.state:SetPoint("LEFT", prev, "RIGHT", 10, 0)
+    function row:Select(value)
+        for v, b in pairs(self.buttons) do
+            if v == value then b:LockHighlight() else b:UnlockHighlight() end
+        end
+    end
+    return row
+end
+
+local function tooltip(f, tip)
+    f:HookScript("OnEnter", function()
+        GameTooltip:SetOwner(f, "ANCHOR_RIGHT")
+        GameTooltip:SetText(tip, 1, 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    f:HookScript("OnLeave", function() GameTooltip:Hide() end)
+end
+
+-- Combined bags view ----------------------------------------------------------------------
+
+local C_SCENE_H = 370
+local COMBINED = { x = 215, y = 140, w = 130, h = 100 }
+local C_REAGENT = { w = 70, h = 70 }
+local C_KEYRING = { w = 50, h = 36 }
+local C_FREE_REAGENT = { x = 430, y = 60 }
+local C_FREE_KEYRING = { x = 20, y = 20 }
+
+-- Returns the view's frames (top to bottom) and its refresh.
+local function combinedView(page, db, setSide)
+    local hint = sized(text(page, "GameFontHighlightSmall",
+        "Click a faded spot to stick a bag there. Bags still drag in game; a stuck bag drags its whole group."),
+        WIDTH, 14)
+    local sc = scene(page, C_SCENE_H)
+
+    local combined = box(sc, COMBINED.w, COMBINED.h, LOOK.bag, "Combined backpack", "GameFontNormal")
+    moveTo(combined, COMBINED.x, COMBINED.y)
+    local reagentGhosts, keyringGhosts = {}, {}
+    for _, side in ipairs(SIDE_NAMES) do
+        reagentGhosts[side] = ghost(sc, C_REAGENT.w, C_REAGENT.h, "reagent\n" .. side,
+            function() setSide("reagent", side) end)
+        keyringGhosts[side] = ghost(sc, C_KEYRING.w, C_KEYRING.h, "key\n" .. side,
+            function() setSide("keyring", side) end)
+    end
+    local reagent = box(sc, C_REAGENT.w, C_REAGENT.h, LOOK.reagent, "Reagent")
+    local keyring = box(sc, C_KEYRING.w, C_KEYRING.h, LOOK.keyring, "Keyring")
+
+    local reagentRow = choiceRow(page, "Reagent bag", { { "free", "Free" } }, function() setSide("reagent", "free") end)
+    local keyringRow = choiceRow(page, "Keyring", { { "free", "Free" } }, function() setSide("keyring", "free") end)
+
+    local function refresh()
+        local rSide, kSide = db.reagentSide, db.keyringSide
+        local r = { w = C_REAGENT.w, h = C_REAGENT.h }
+        if rSide == "free" then
+            r.x, r.y = C_FREE_REAGENT.x, C_FREE_REAGENT.y
+        else
+            r.x, r.y = stick(COMBINED, r.w, r.h, rSide)
+        end
+        moveTo(reagent, r.x, r.y)
+        reagent.label:SetText(rSide == "free" and "Reagent\nfree" or "Reagent")
+        for side, g in pairs(reagentGhosts) do
+            moveTo(g, stick(COMBINED, C_REAGENT.w, C_REAGENT.h, side))
+            g:SetShown(side ~= rSide)
+        end
+        for side, g in pairs(keyringGhosts) do
+            moveTo(g, stick(r, C_KEYRING.w, C_KEYRING.h, side))
+            g:SetShown(side ~= kSide and side ~= OPPOSITE[rSide])
+        end
+        if kSide == "free" then
+            moveTo(keyring, C_FREE_KEYRING.x, C_FREE_KEYRING.y)
+        else
+            moveTo(keyring, stick(r, C_KEYRING.w, C_KEYRING.h, kSide))
+        end
+        keyring.label:SetText(kSide == "free" and "Key\nfree" or "Keyring")
+        reagentRow:Select(rSide)
+        reagentRow.state:SetText(rSide == "free" and "Drag it anywhere on its own."
+            or "Stuck " .. rSide .. " of the combined bag.")
+        keyringRow:Select(kSide)
+        keyringRow.state:SetText(kSide == "free" and "Drag it anywhere on its own."
+            or "Stuck " .. kSide .. " of the reagent bag.")
+    end
+
+    return { hint, sc, reagentRow, keyringRow }, refresh
+end
+
+-- Separate bags view ----------------------------------------------------------------------
+
+local S_SCENE_H = 260
+local MINI_GAP = 5
+local S_REAGENT = { w = 30, h = 30 }
+local S_KEYRING = { w = 46, h = 24 }
+local S_FREE_REAGENT = { x = 16, y = 16 }
+local BAG_LABELS = { "Pack", "1", "2", "3", "4" }
+-- Independent: the five bags scattered, as if each was dragged somewhere.
+local SCATTER = { { 70, 150 }, { 170, 50 }, { 270, 170 }, { 360, 70 }, { 450, 160 } }
+
+local function miniSize(i)
+    if i == 1 then return 36, 40 end
+    return 36, 30
+end
+
+-- The five bags laid out in a pattern, mirroring Separate.lua, as rects with y running up.
+local function miniRects(sep)
+    local right, down = sep.hGrow == "right", sep.vGrow == "down"
+    local w1, h1 = miniSize(1)
+    local r = { { l = 0, b = 0, w = w1, h = h1 } }
+    local rowStart, rowMax, colStart = r[1], h1, r[1]
+    for i = 2, 5 do
+        local w, h = miniSize(i)
+        local p = r[i - 1]
+        local n = { w = w, h = h }
+        if sep.pattern == "column" then
+            n.l = p.l + p.w - w
+            n.b = down and (p.b - MINI_GAP - h) or (p.b + p.h + MINI_GAP)
+        elseif sep.pattern == "row" then
+            n.l = right and (p.l + p.w + MINI_GAP) or (p.l - MINI_GAP - w)
+            n.b = p.b
+        elseif sep.pattern == "grid" then
+            if (i - 1) % sep.gridWidth == 0 then
+                n.l = right and rowStart.l or (rowStart.l + rowStart.w - w)
+                if down then
+                    n.b = rowStart.b + rowStart.h - rowMax - MINI_GAP - h
+                else
+                    n.b = rowStart.b + rowMax + MINI_GAP
+                end
+                rowStart, rowMax = n, h
+            else
+                n.l = right and (p.l + p.w + MINI_GAP) or (p.l - MINI_GAP - w)
+                n.b = down and (p.b + p.h - h) or p.b
+                rowMax = math.max(rowMax, h)
+            end
+        else -- stack: up, then a new column to the left (after three here, a short screen)
+            if (i - 1) % 3 == 0 then
+                n.l, n.b = colStart.l - MINI_GAP - w, colStart.b
+                colStart = n
+            else
+                n.l, n.b = p.l + p.w - w, p.b + p.h + MINI_GAP
+            end
+        end
+        r[i] = n
+    end
+    return r
+end
+
+-- Rects (y up) to scene boxes (y down), the group centred; also the group's bounds.
+local function centred(rects)
+    local l, r, b, t = math.huge, -math.huge, math.huge, -math.huge
+    for _, q in ipairs(rects) do
+        l, r, b, t = math.min(l, q.l), math.max(r, q.l + q.w), math.min(b, q.b), math.max(t, q.b + q.h)
+    end
+    local ox, oy = (WIDTH - (r - l)) / 2, (S_SCENE_H - (t - b)) / 2
+    local out = {}
+    for i, q in ipairs(rects) do
+        out[i] = { x = ox + q.l - l, y = oy + t - (q.b + q.h), w = q.w, h = q.h }
+    end
+    return out, { x = ox, y = oy, w = r - l, h = t - b }
+end
+
+local PATTERN_NOTE = {
+    stack = "Blizzard's own stack: up from the corner, a new column to the left when the screen runs out.",
+    column = "One column.",
+    row = "One row.",
+    grid = "Rows of bags.",
+}
+
+local function separateView(page, db, on, redraw)
+    local sep = db.separate
+    local function set(key, value)
+        sep[key] = value
+        on.layout()
+        redraw()
+    end
+
+    local layoutRow = choiceRow(page, "Bags", { { "grouped", "Grouped" }, { "independent", "Independent" } },
+        function(v) set("layout", v) end, 100)
+    local patternRow = choiceRow(page, "Pattern",
+        { { "stack", "Stack" }, { "column", "Column" }, { "row", "Row" }, { "grid", "Grid" } },
+        function(v) set("pattern", v) end)
+    local hRow = choiceRow(page, "Grows", { { "left", "Left" }, { "right", "Right" } },
+        function(v) set("hGrow", v) end)
+    local vRow = choiceRow(page, "Grows", { { "up", "Up" }, { "down", "Down" } },
+        function(v) set("vGrow", v) end)
+    local widthRow = choiceRow(page, "Grid width", { { 2, "2" }, { 3, "3" }, { 4, "4" }, { 5, "5" } },
+        function(v) set("gridWidth", v) end, 36)
+    local sc = scene(page, S_SCENE_H)
+
+    local bags = {}
+    for i = 1, 5 do
+        local w, h = miniSize(i)
+        bags[i] = box(sc, w, h, LOOK.bag, BAG_LABELS[i])
+    end
+    local ghosts = {}
+    for _, side in ipairs(SIDE_NAMES) do
+        ghosts[side] = ghost(sc, S_REAGENT.w, S_REAGENT.h, "+", function() set("reagentSide", side) end)
+        tooltip(ghosts[side], "Stick the reagent bag " .. side .. " of the group.")
+    end
+    local reagent = box(sc, S_REAGENT.w, S_REAGENT.h, LOOK.reagent, "R")
+    local keyring = box(sc, S_KEYRING.w, S_KEYRING.h, LOOK.keyring, "Key")
+    moveTo(keyring, WIDTH - S_KEYRING.w - 16, 16)
+    local note = text(sc, "GameFontDisableSmall")
+    note:SetPoint("BOTTOMLEFT", 8, 6)
+    note:SetWidth(WIDTH - 16)
+
+    local reagentRow = choiceRow(page, "Reagent bag", { { "free", "Free" } },
+        function() set("reagentSide", "free") end)
+    local keyringNote = sized(text(page, "GameFontHighlightSmall",
+        "Keyring: always drags on its own and keeps its own spot."), WIDTH, 14)
+
+    local rows = { layoutRow, patternRow, hRow, vRow, widthRow, sc, reagentRow, keyringNote }
+
+    local function refresh()
+        local grouped = sep.layout == "grouped"
+        local p = sep.pattern
+        layoutRow:Select(sep.layout)
+        patternRow:Select(p)
+        hRow:Select(sep.hGrow)
+        vRow:Select(sep.vGrow)
+        widthRow:Select(sep.gridWidth)
+        patternRow:SetShown(grouped)
+        hRow:SetShown(grouped and (p == "row" or p == "grid"))
+        vRow:SetShown(grouped and (p == "column" or p == "grid"))
+        widthRow:SetShown(grouped and p == "grid")
+        reagentRow:SetShown(grouped)
+
+        if not grouped then
+            for i, b in ipairs(bags) do moveTo(b, SCATTER[i][1], SCATTER[i][2]) end
+            for _, g in pairs(ghosts) do g:Hide() end
+            moveTo(reagent, S_FREE_REAGENT.x, S_FREE_REAGENT.y)
+            note:SetText("Each bag drags on its own and keeps its own spot; so does the reagent bag.")
+            return
+        end
+
+        local spots, bounds = centred(miniRects(sep))
+        for i, b in ipairs(bags) do moveTo(b, spots[i].x, spots[i].y) end
+        local rSide = sep.reagentSide
+        for side, g in pairs(ghosts) do
+            moveTo(g, stick(bounds, S_REAGENT.w, S_REAGENT.h, side))
+            g:SetShown(side ~= rSide)
+        end
+        if rSide == "free" then
+            moveTo(reagent, S_FREE_REAGENT.x, S_FREE_REAGENT.y)
+        else
+            moveTo(reagent, stick(bounds, S_REAGENT.w, S_REAGENT.h, rSide))
+        end
+        reagentRow:Select(rSide)
+        reagentRow.state:SetText(rSide == "free" and "Drag it anywhere on its own."
+            or "Stuck " .. rSide .. " of the group. Click a faded spot to move it.")
+        note:SetText(PATTERN_NOTE[p] .. " Drag any bag to move the group.")
+    end
+
+    return rows, refresh
+end
+
+-- The page ----------------------------------------------------------------------------
+
+-- Builds and registers the page; returns its category and a refresh. `on.layout` re-places the open
+-- bags, `on.bar` re-applies the bag bar, `on.combined` says whether combined bags are in use.
 function ns.BuildSettings(db, on)
     local page = CreateFrame("Frame")
-
-    local title = page:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
-    title:SetPoint("TOPLEFT", 16, -16)
-    title:SetText("Bag Wrangler")
-    local hint = page:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-    hint:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -6)
-    hint:SetWidth(SCENE_W)
-    hint:SetJustifyH("LEFT")
-    hint:SetText("Click a faded spot to stick a bag there. Bags still drag in game; a stuck bag drags its whole group.")
-
-    local scene = CreateFrame("Frame", nil, page)
-    scene:SetSize(SCENE_W, SCENE_H)
-    scene:SetPoint("TOPLEFT", hint, "BOTTOMLEFT", 0, -10)
-    local sceneBg = scene:CreateTexture(nil, "BACKGROUND")
-    sceneBg:SetAllPoints()
-    sceneBg:SetColorTexture(0, 0, 0, 0.3)
-
     local refresh
+
+    local title = text(page, "GameFontNormalLarge", "Bag Wrangler")
+    title:SetPoint("TOPLEFT", 16, -16)
+    local mode = sized(text(page, "GameFontHighlightSmall"), WIDTH, 14)
 
     local function setSide(key, side)
         db[key .. "Side"] = side
@@ -108,42 +375,12 @@ function ns.BuildSettings(db, on)
         refresh()
     end
 
-    local combined = box(scene, COMBINED.w, COMBINED.h, LOOK.combined, "Combined backpack", "GameFontNormal")
-    moveTo(combined, COMBINED.x, COMBINED.y)
-
-    local reagentGhosts, keyringGhosts = {}, {}
-    for _, side in ipairs(SIDE_NAMES) do
-        reagentGhosts[side] = ghost(scene, REAGENT.w, REAGENT.h, "reagent\n" .. side,
-            function() setSide("reagent", side) end)
-        keyringGhosts[side] = ghost(scene, KEYRING.w, KEYRING.h, "key\n" .. side,
-            function() setSide("keyring", side) end)
-    end
-    local reagent = box(scene, REAGENT.w, REAGENT.h, LOOK.reagent, "Reagent")
-    local keyring = box(scene, KEYRING.w, KEYRING.h, LOOK.keyring, "Keyring")
-
-    -- A row under the drawing: "<label>  [Free]  <state>".
-    local function freeRow(anchor, label, key)
-        local name = page:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-        name:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -12)
-        name:SetWidth(100)
-        name:SetJustifyH("LEFT")
-        name:SetText(label)
-        local free = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
-        free:SetSize(70, 22)
-        free:SetPoint("LEFT", name, "RIGHT", 4, 0)
-        free:SetText("Free")
-        free:SetScript("OnClick", function() setSide(key, "free") end)
-        local state = page:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-        state:SetPoint("LEFT", free, "RIGHT", 10, 0)
-        return name, free, state
-    end
-    local reagentRow, reagentFree, reagentState = freeRow(scene, "Reagent bag", "reagent")
-    local keyringRow, keyringFree, keyringState = freeRow(reagentRow, "Keyring", "keyring")
+    local combinedRows, refreshCombined = combinedView(page, db, setSide)
+    local separateRows, refreshSeparate = separateView(page, db, on, function() refresh() end)
 
     local checks = {}
-    local function hideCheck(anchor, key, label, tip)
+    local function hideCheck(key, label, tip)
         local c = CreateFrame("CheckButton", nil, page, "UICheckButtonTemplate")
-        c:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", -4, -14)
         c.Text:SetFontObject("GameFontHighlight")
         c.Text:SetText(label)
         c:SetScript("OnClick", function(self)
@@ -151,46 +388,38 @@ function ns.BuildSettings(db, on)
             on.bar()
         end)
         tooltip(c, tip .. " It shows again while you hold an item, so you can still drop a new bag in.")
-        checks[key] = c
-        return c
+        checks[#checks + 1] = c
+        c.key = key
     end
-    local bagCheck = hideCheck(keyringRow, "hideBagSlots", "Hide bag slots",
-        "Hide the four bag slots on the bag bar; the backpack stays.")
-    hideCheck(bagCheck, "hideReagentSlot", "Hide reagent bag slot", "Hide the reagent bag slot on the bag bar.")
+    hideCheck("hideBagSlots", "Hide bag slots", "Hide the four bag slots on the bag bar; the backpack stays.")
+    hideCheck("hideReagentSlot", "Hide reagent bag slot", "Hide the reagent bag slot on the bag bar.")
+
+    -- Stacks the shown rows top to bottom under the title.
+    local function flow(rows)
+        local prev = title
+        for _, row in ipairs(rows) do
+            if row:IsShown() then
+                row:ClearAllPoints()
+                row:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, -8)
+                prev = row
+            end
+        end
+    end
 
     refresh = function()
-        local rSide, kSide = db.reagentSide, db.keyringSide
-        local r = { w = REAGENT.w, h = REAGENT.h }
-        if rSide == "free" then
-            r.x, r.y = FREE_REAGENT.x, FREE_REAGENT.y
-        else
-            r.x, r.y = stick(COMBINED, r.w, r.h, rSide)
-        end
-        moveTo(reagent, r.x, r.y)
-        reagent.label:SetText(rSide == "free" and "Reagent\nfree" or "Reagent")
+        local combined = on.combined()
+        mode:SetText(combined
+            and "You use combined bags. The backpack's portrait menu switches to separate bags."
+            or "You use separate bags. The backpack's portrait menu switches to combined bags.")
+        for _, row in ipairs(combinedRows) do row:SetShown(combined) end
+        for _, row in ipairs(separateRows) do row:SetShown(not combined) end
+        if combined then refreshCombined() else refreshSeparate() end
+        for _, c in ipairs(checks) do c:SetChecked(db[c.key]) end
 
-        for side, g in pairs(reagentGhosts) do
-            moveTo(g, stick(COMBINED, REAGENT.w, REAGENT.h, side))
-            g:SetShown(side ~= rSide)
-        end
-        for side, g in pairs(keyringGhosts) do
-            moveTo(g, stick(r, KEYRING.w, KEYRING.h, side))
-            g:SetShown(side ~= kSide and side ~= OPPOSITE[rSide])
-        end
-        if kSide == "free" then
-            moveTo(keyring, FREE_KEYRING.x, FREE_KEYRING.y)
-        else
-            moveTo(keyring, stick(r, KEYRING.w, KEYRING.h, kSide))
-        end
-        keyring.label:SetText(kSide == "free" and "Key\nfree" or "Keyring")
-
-        reagentState:SetText(rSide == "free" and "Drag it anywhere on its own."
-            or "Stuck " .. rSide .. " of the combined bag.")
-        keyringState:SetText(kSide == "free" and "Drag it anywhere on its own."
-            or "Stuck " .. kSide .. " of the reagent bag.")
-        if rSide == "free" then reagentFree:LockHighlight() else reagentFree:UnlockHighlight() end
-        if kSide == "free" then keyringFree:LockHighlight() else keyringFree:UnlockHighlight() end
-        for key, c in pairs(checks) do c:SetChecked(db[key]) end
+        local rows = { mode }
+        for _, row in ipairs(combined and combinedRows or separateRows) do rows[#rows + 1] = row end
+        for _, c in ipairs(checks) do rows[#rows + 1] = c end
+        flow(rows)
     end
 
     -- Called by the settings panel (see Blizzard_ImplementationReadme.lua).
@@ -198,6 +427,9 @@ function ns.BuildSettings(db, on)
     page.OnDefault = function()
         db.reagentSide, db.keyringSide = "free", "free"
         db.hideBagSlots, db.hideReagentSlot = true, true
+        local sep = db.separate
+        sep.layout, sep.pattern, sep.hGrow, sep.vGrow, sep.gridWidth, sep.reagentSide =
+            "grouped", "stack", "left", "up", 3, "left"
         on.layout()
         on.bar()
         refresh()
@@ -206,5 +438,5 @@ function ns.BuildSettings(db, on)
     refresh()
     local category = Settings.RegisterCanvasLayoutCategory(page, "Bag Wrangler")
     Settings.RegisterAddOnCategory(category)
-    return category
+    return category, refresh
 end

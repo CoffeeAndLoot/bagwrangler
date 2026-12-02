@@ -57,6 +57,27 @@ In-game checks only the owner can run. Tick what you saw; `[-]` is skipped by ch
 - [ ] Close and reopen the keyring (alone, and with all bags open): it opens at its own spot, also
       after `/reload`.
 
+## Separate bags (combined bags off)
+
+Build 2026-12-01: `Separate.lua` is a new file, so a **full client restart** first.
+
+- [ ] Switch to separate bags from the backpack's portrait menu with the settings page open: the page
+      swaps to the separate picker at once, and back again when switched back.
+- [ ] Defaults (Grouped, Stack): open all bags: they stack like stock, the reagent bag on the stack's left.
+- [ ] Grouped: drag any bag by its title bar: the whole group moves; drop it, close and reopen: the group
+      opens there. Same after `/reload`.
+- [ ] Column up and down, Row left and right: bags line up as drawn on the page, 11 px apart.
+- [ ] Grid 2-5 wide, each grow direction: rows as drawn; a short bag never overlaps the row above.
+- [ ] Open only bag 3: it sits at the group's spot (closed bags leave no gap).
+- [ ] Reagent bag: click each faded spot round the drawn group: in game it jumps to that side of the whole
+      group and moves with it while dragging; dragging the reagent bag drags the group.
+- [ ] Reagent bag Free: it drags on its own and reopens at its spot.
+- [ ] Independent: each bag drags alone and reopens at its own spot, also after `/reload`.
+- [ ] Keyring in separate mode: drags alone, never moves with the group.
+- [ ] Back to combined bags: the combined bag, reagent bag and keyring sit where they were before.
+- [ ] `/bagw reset`: every bag back in the stock stack, in both modes.
+- [ ] The page in separate mode is not cut off at the bottom (Grid shows the most rows).
+
 ## Bag bar
 
 - [x] Hide bag slots on (default): only the backpack (and keyring) is on the bar, with no empty frame
