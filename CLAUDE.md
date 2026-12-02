@@ -26,6 +26,13 @@ reagent bag and keyring, hide the bag bar's slots. The design and its dated amen
   Wago and CurseForge, each only once the repo has its token secret (`WAGO_API_TOKEN`,
   `CURSEFORGE_API_TOKEN`) and the TOC its project ID (`X-Wago-ID`, `X-Curse-Project-ID`); without
   them those steps skip.
+- CurseForge (2026-12-01): project `bag-wrangler`, ID 1845981 (the TOC's `X-Curse-Project-ID`), at
+  authors.curseforge.com/#/projects/1845981, MIT, third-party distribution allowed, category Bags &
+  Inventory. Hidden until a moderator approves it, which needs a first file. Its logo is the owner's
+  own upload, not `images/logo.png`. Its description is a shorter Markdown version of the README, so
+  when a feature changes, edit it there by hand (the API uploads files only). No Wago project, by the
+  owner's choice.
+- `images/logo.png` is generated, never hand-edited: `python tools/make_logo.py`.
 
 ## Deploy
 
