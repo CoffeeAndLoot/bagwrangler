@@ -360,7 +360,17 @@ end
 -- Builds and registers the page; returns its category and a refresh. `on.layout` re-places the open
 -- bags, `on.bar` re-applies the bag bar, `on.combined` says whether combined bags are in use.
 function ns.BuildSettings(db, on)
-    local page = CreateFrame("Frame")
+    -- The settings panel shows `panel`; everything sits on `page`, its scroll child, so the page
+    -- scrolls (mouse wheel or bar) when it is taller than the panel. ScrollFrameTemplate
+    -- (SecureUIPanelTemplates.xml) makes the bar in its OnLoad.
+    local panel = CreateFrame("Frame")
+    local scroller = CreateFrame("ScrollFrame", nil, panel, "ScrollFrameTemplate")
+    scroller:SetPoint("TOPLEFT", 0, -4)
+    scroller:SetPoint("BOTTOMRIGHT", -28, 4)
+    if scroller.ScrollBar then scroller.ScrollBar:SetHideIfUnscrollable(true) end
+    local page = CreateFrame("Frame", nil, scroller)
+    page:SetSize(WIDTH + 32, 1)
+    scroller:SetScrollChild(page)
     local refresh
 
     local title = text(page, "GameFontNormalLarge", "Bag Wrangler")
@@ -413,16 +423,18 @@ function ns.BuildSettings(db, on)
         "Hide the four bag slots on the bag bar; the backpack stays." .. slotTip, on.bar)
     dbCheck("hideReagentSlot", "Hide reagent bag slot", "Hide the reagent bag slot on the bag bar." .. slotTip, on.bar)
 
-    -- Stacks the shown rows top to bottom under the title.
+    -- Stacks the shown rows top to bottom under the title, and sizes the page to fit them.
     local function flow(rows)
-        local prev = title
+        local prev, height = title, 16 + title:GetStringHeight()
         for _, row in ipairs(rows) do
             if row:IsShown() then
                 row:ClearAllPoints()
                 row:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, -8)
                 prev = row
+                height = height + 8 + row:GetHeight()
             end
         end
+        page:SetHeight(height + 16)
     end
 
     refresh = function()
@@ -447,8 +459,8 @@ function ns.BuildSettings(db, on)
     end
 
     -- Called by the settings panel (see Blizzard_ImplementationReadme.lua).
-    page.OnRefresh = refresh
-    page.OnDefault = function()
+    panel.OnRefresh = refresh
+    panel.OnDefault = function()
         db.reagentSide, db.keyringSide = "free", "free"
         db.hideBagSlots, db.hideReagentSlot, db.alignRows = true, true, true
         local sep = db.separate
@@ -460,7 +472,7 @@ function ns.BuildSettings(db, on)
     end
 
     refresh()
-    local category = Settings.RegisterCanvasLayoutCategory(page, "Bag Wrangler")
+    local category = Settings.RegisterCanvasLayoutCategory(panel, "Bag Wrangler")
     Settings.RegisterAddOnCategory(category)
     return category, refresh
 end
