@@ -92,8 +92,9 @@ Build 2026-12-01: `Separate.lua` is a new file, so a **full client restart** fir
 A `/reload` is enough (no new file).
 
 - [ ] The page shows a Bag spacing slider reading 11 px, in both modes; nothing has moved.
-- [ ] Separate bags in a Row with the reagent bag stuck: drag the slider to 0 and to 40: the bags close
+- [x] Separate bags in a Row with the reagent bag stuck: drag the slider to 0 and to 40: the bags close
       up and spread out at once, the reagent bag too; the value reads in px. `/reload`: it keeps it.
+      (2026-12-02, the owner: "Works".)
 - [ ] Column, Grid and Stack follow it too; a Grid's rows stay clear of each other at 0.
 - [ ] Combined bags with the reagent bag and keyring stuck: they follow it too.
 - [ ] Defaults on the page puts it back to 11.
