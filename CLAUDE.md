@@ -34,7 +34,8 @@ Designs and their dated amendments: `docs/superpowers/specs/2026-12-01-bagwrangl
   Inventory. Hidden until a moderator approves it, which needs a first file. Its logo is the owner's
   own upload, not `images/logo.png`. Its description is a shorter Markdown version of the README, so
   when a feature changes, edit it there by hand (the API uploads files only). No Wago project, by the
-  owner's choice.
+  owner's choice. The first release, v2026.12.01, went up from the workflow (game version ID 17053,
+  file 9961672), 2026-12-01, released by the owner's call before the checklist was walked.
 - `images/logo.png` is generated, never hand-edited: `python tools/make_logo.py`.
 
 ## Deploy
