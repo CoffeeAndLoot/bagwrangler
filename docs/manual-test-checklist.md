@@ -124,9 +124,9 @@ A `/reload` is enough (no new file). Off by default.
       (2026-12-01, the owner: "works".)
 - [ ] With it ticked, open the reagent bag alone (its slot or keybind): it opens; the combined bag
       does not open with it, nor close it.
-- [ ] With it ticked, B (Open All Bags) opens every bag, and B again closes them all. (Bug seen
+- [x] With it ticked, B (Open All Bags) opens every bag, and B again closes them all. (Bug seen
       2026-12-01: B never closed, since the reagent bag and keyring were shut before Blizzard counted
-      them. The hook now waits a frame.)
+      them. The hook now waits a frame.) (2026-12-01, the owner: "B works now".)
 - [ ] With it ticked and only the combined bag open, B opens every bag (the reagent bag and keyring stay
       open, not shut a frame later).
 - [ ] Separate bags: close the backpack (its button, keybind or X): the reagent bag and keyring close
